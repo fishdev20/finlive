@@ -15,6 +15,9 @@ export function formatDelay(seconds: number | null | undefined) {
   return m > 0 ? `+${m} min` : `${m} min`
 }
 
+/** Average delay with one decimal, in the same unit as formatDelay. */
+export const formatAverageDelay = (seconds: number) => `${(seconds / 60).toFixed(1)} min`
+
 export function formatAge(iso: string | null | undefined, now = Date.now()) {
   if (!iso) return '—'
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))

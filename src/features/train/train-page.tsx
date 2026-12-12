@@ -64,7 +64,7 @@ export function TrainPage() {
             </p>
             <FreshnessIndicator freshness={doc.freshness} />
           </div>
-          <h1 className="font-pixel text-6xl leading-none sm:text-7xl">{trainLabel(t.trainType, t.trainNumber)}</h1>
+          <h1 className="font-pixel text-5xl leading-none sm:text-6xl">{trainLabel(t.trainType, t.trainNumber)}</h1>
           <p className="font-mono text-sm">
             {stationName(t.origin)} <span className="text-muted-foreground">→</span> {stationName(t.destination)}
             {t.commuterLine && <Badge variant="outline" className="ml-2 border-border">Line {t.commuterLine}</Badge>}
@@ -108,7 +108,7 @@ export function TrainPage() {
       </div>
 
       <section className="p-4 sm:p-8">
-        <SectionLabel index="01">Timetable</SectionLabel>
+        <SectionLabel>Timetable</SectionLabel>
         <p className="mt-2 font-mono text-meta text-muted-foreground">Times in Finnish local time. Actual times are reported by the provider; estimates are live forecasts.</p>
         <Timetable events={t.timetable} />
       </section>

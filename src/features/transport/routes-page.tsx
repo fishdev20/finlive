@@ -24,17 +24,19 @@ export function RoutesPage() {
   return (
     <>
       <header className="flex flex-col gap-4 border-b border-border p-4 sm:p-8">
-        <p className="label">HSL · static GTFS</p>
-        <h1 className="font-pixel text-5xl leading-none">Routes</h1>
+        <div>
+          <p className="label">HSL · static GTFS</p>
+          <h1 className="mt-2 font-pixel text-5xl leading-none sm:text-6xl">Routes</h1>
+        </div>
         <p className="max-w-prose text-sm">Bus, tram, metro, commuter-train and ferry routes in the Helsinki region. National long-distance trains have no routes in Digitraffic; see the live train map.</p>
         <div className="flex flex-wrap items-end gap-4">
           <div className="grid gap-1 max-sm:w-full">
-            <Label htmlFor="route-search" className="label">
+            <Label htmlFor="route-search" className="text-caption text-muted-foreground uppercase">
               Search
             </Label>
             <Input id="route-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="550, M1, Kamppi" className="h-9 sm:w-56" />
           </div>
-          <ToggleGroup variant="outline" size="sm" spacing={1} className="flex-wrap" aria-label="Mode" value={[mode]} onValueChange={([m]) => setMode((m as TransportMode | undefined) ?? 'all')}>
+          <ToggleGroup variant="outline" size="lg" spacing={1} className="flex-wrap" aria-label="Mode" value={[mode]} onValueChange={([m]) => setMode((m as TransportMode | undefined) ?? 'all')}>
             <ToggleGroupItem value="all">All</ToggleGroupItem>
             {MODES.map((m) => (
               <ToggleGroupItem key={m} value={m} className="gap-1.5">
@@ -57,7 +59,7 @@ export function RoutesPage() {
                 <li key={r.id} className="bg-background">
                   <Link to="/routes/$id" params={{ id: r.id }} className="flex items-center gap-3 px-3 py-2 hover:bg-foreground hover:text-background">
                     <ModeGlyph mode={r.mode} />
-                    <span className="w-14 font-pixel text-xl leading-none">{r.shortName}</span>
+                    <span className="w-14 shrink-0 font-pixel text-xl leading-none">{r.shortName}</span>
                     <span className="truncate text-sm">{r.longName ?? ''}</span>
                   </Link>
                 </li>
@@ -120,7 +122,7 @@ export function RoutePage() {
             <Link to="/transport" search={{ route: r.id }} className={buttonVariants({ variant: 'outline' })}>
               Live vehicles on {r.shortName}
             </Link>
-            <Link to="/agent" search={{ path: doc.url }} className={buttonVariants({ variant: 'ghost' })}>
+            <Link to="/agent" search={{ path: doc.url }} className={buttonVariants({ variant: 'outline' })}>
               Agent representation
             </Link>
           </div>
@@ -156,7 +158,7 @@ export function RoutePage() {
       </div>
       <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-2">
         <section>
-          <SectionLabel index="01">Stops{pattern ? ` → ${pattern.headsign ?? ''}` : ''}</SectionLabel>
+          <SectionLabel>Stops{pattern ? ` → ${pattern.headsign ?? ''}` : ''}</SectionLabel>
           {pattern ? (
             <ol className="mt-3 font-mono text-xs">
               {pattern.stops.map((s, i) => (
@@ -179,20 +181,20 @@ export function RoutePage() {
           )}
         </section>
         <section>
-          <SectionLabel index="02">Service alerts</SectionLabel>
+          <SectionLabel>Service alerts</SectionLabel>
           <AlertList alerts={r.alerts} empty="No active alerts for this route." />
-          <SectionLabel index="03" className="mt-8">
+          <SectionLabel className="mt-8">
             Live vehicles
           </SectionLabel>
           {vehicles.data && vehicles.data.data.length === 0 && <p className="mt-3 font-mono text-xs">None reporting now.</p>}
           <ul className="mt-3 font-mono text-xs">
             {vehicles.data?.data.map((v) => (
-              <li key={v.id} className="flex gap-3 border-b border-border-subtle py-1">
+              <li key={v.id} className="flex items-center gap-3 border-b border-border-subtle py-1">
                 <ModeGlyph mode={v.mode} status={v.status} />
                 <Link to="/transport/vehicles/$id" params={{ id: v.id }} className="hover:underline">
                   {v.vehicleNumber ?? v.id}
                 </Link>
-                <span className="truncate">→ {stopName(v.destination)}</span>
+                {v.destination && <span className="truncate">→ {stopName(v.destination)}</span>}
                 <span className={cn('ml-auto tabular-nums text-muted-foreground')}>{formatTime(v.observedAt)}</span>
               </li>
             ))}

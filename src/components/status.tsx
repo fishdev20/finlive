@@ -122,7 +122,7 @@ export function Stat({
   className?: string
 }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 border-border p-4', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-2 border-border p-4 md:first:pl-8', className)}>
       <span className="label">{label}</span>
       <span className={cn('truncate tabular-nums', pixel ? 'font-pixel text-[2.5rem] leading-none' : 'font-mono text-2xl', accent && 'text-warning')}>
         {loading ? <PixelLoader label="" /> : value}

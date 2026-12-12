@@ -187,11 +187,11 @@ export function TransportPage() {
 
         <div className="flex flex-col gap-3 border-b border-border px-3 py-3">
           <div className="grid gap-1">
-            <Label htmlFor="vehicle-search" className="label max-md:sr-only">
+            <Label htmlFor="vehicle-search" className="text-caption text-muted-foreground uppercase max-md:sr-only">
               Search
             </Label>
             <div className="flex gap-2">
-              <Input id="vehicle-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Line 550, tram 9, Kamppi, train 1632…" className="h-9 flex-1 pointer-coarse:h-10" />
+              <Input id="vehicle-search" type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Line, stop or train number" className="h-9 flex-1 pointer-coarse:h-10" />
               <Button
                 variant="outline"
                 className="md:hidden"
@@ -248,7 +248,7 @@ export function TransportPage() {
                 </ToggleGroup>
               </fieldset>
               <div className="grid gap-1">
-                <Label htmlFor="route-filter" className="label">
+                <Label htmlFor="route-filter" className="text-caption text-muted-foreground uppercase">
                   Route
                 </Label>
                 <Input
@@ -315,7 +315,7 @@ export function TransportPage() {
                   <span className="truncate font-medium">{v.label}</span>
                   <span className="truncate opacity-70">{v.destination ? `→ ${stopName(v.destination)}` : v.latitude === null ? 'no position' : ''}</span>
                   <span className={cn('tabular-nums', v.status === 'delayed' && v.id !== selectedId && 'text-status-delayed')}>
-                    {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace('On time', '0')}
+                    {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}
                   </span>
                 </Button>
               </li>
@@ -482,7 +482,7 @@ function VehiclePanel({
           <div>
             <dt className="label">Delay</dt>
             <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-status-delayed')} title={v.delaySeconds === null ? 'The provider sends no delay for this vehicle' : undefined}>
-              {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace(' min', 'm')}
+              {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}
             </dd>
           </div>
           <div>

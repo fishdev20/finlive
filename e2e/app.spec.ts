@@ -7,7 +7,7 @@ test.describe('landing', () => {
     await expect(page.getByText('One network, two interfaces')).toBeVisible()
     // Live statistics come from the fixture upstream.
     await expect(page.getByText('Trains moving').locator('..')).toContainText(/\d+/)
-    await page.getByRole('link', { name: /Explore network/i }).click()
+    await page.getByRole('link', { name: /Open live trains/i }).first().click()
     await expect(page).toHaveURL(/\/transport\/trains$/)
   })
 })

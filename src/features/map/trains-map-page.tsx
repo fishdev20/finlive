@@ -141,7 +141,7 @@ export function TrainsMapPage() {
         {/* Filters */}
         <div className="flex flex-col gap-3 border-b border-border px-3 py-3">
           <div className="grid gap-1">
-            <Label htmlFor="train-search" className="label max-md:sr-only">
+            <Label htmlFor="train-search" className="text-caption text-muted-foreground uppercase max-md:sr-only">
               Search
             </Label>
             <div className="flex gap-2">
@@ -150,7 +150,7 @@ export function TrainsMapPage() {
               type="search"
               value={filters.search}
               onChange={(e) => setFilters({ search: e.target.value })}
-              placeholder="Train no., IC 27, line P, station…"
+              placeholder="Train, line or station"
               className="h-9 flex-1 pointer-coarse:h-10"
             />
               <Button
@@ -203,7 +203,7 @@ export function TrainsMapPage() {
               </ToggleGroup>
             </fieldset>
             <fieldset className="grid grid-cols-2 gap-2">
-              <legend className="label col-span-2">Speed km/h</legend>
+              <legend className="label col-span-2 mb-1">Speed km/h</legend>
               {(['minSpeed', 'maxSpeed'] as const).map((k) => (
                 <Label key={k} className="gap-1 text-meta">
                   {k === 'minSpeed' ? 'Min' : 'Max'}
@@ -258,7 +258,7 @@ export function TrainsMapPage() {
                     {v.origin?.code ?? '?'} → {v.destination?.code ?? '?'}
                   </span>
                   <span className={cn('tabular-nums', v.status === 'delayed' && v.id !== selectedTrainId && 'text-status-delayed')}>
-                    {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace('On time', '0')}
+                    {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}
                   </span>
                 </Button>
               </li>
@@ -365,7 +365,7 @@ function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle; o
         </div>
         <div>
           <dt className="label">Delay</dt>
-          <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-status-delayed')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace(' min', 'm')}</dd>
+          <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-status-delayed')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}</dd>
         </div>
         <div>
           <dt className="label">Status</dt>

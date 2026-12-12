@@ -64,7 +64,7 @@ export function StopPage() {
                 Station board
               </Link>
             )}
-            <Link to="/agent" search={{ path: doc.url }} className={buttonVariants({ variant: 'ghost' })}>
+            <Link to="/agent" search={{ path: doc.url }} className={buttonVariants({ variant: 'outline' })}>
               Agent representation
             </Link>
           </div>
@@ -85,16 +85,16 @@ export function StopPage() {
       </div>
       <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-[2fr_1fr]">
         <section>
-          <SectionLabel index="01">Departures</SectionLabel>
+          <SectionLabel>Departures</SectionLabel>
           {s.departuresSource && <p className="mt-2 font-mono text-meta text-muted-foreground">Source: {SOURCE_LABEL[s.departuresSource]}. Times are Europe/Helsinki.</p>}
           <DepartureTable departures={departures ?? []} />
         </section>
         <section>
-          <SectionLabel index="02">Alerts</SectionLabel>
+          <SectionLabel>Alerts</SectionLabel>
           {stop.provider === 'hsl' ? <AlertList alerts={alerts} empty="No active alerts here." /> : <p className="mt-3 font-mono text-xs">Railway notices are not included.</p>}
           {stop.routes.length > 0 && (
             <>
-              <SectionLabel index="03" className="mt-8">
+              <SectionLabel className="mt-8">
                 Routes
               </SectionLabel>
               <p className="mt-3 flex flex-wrap gap-2 font-mono text-xs">
@@ -114,21 +114,27 @@ export function StopPage() {
 
 function DepartureTable({ departures }: { departures: Departure[] }) {
   if (departures.length === 0) return <p className="mt-3 font-mono text-xs">No upcoming departures listed.</p>
+  // HSL predictions come without a timetable: a column that is empty in every row is left out.
+  const has = {
+    scheduled: departures.some((d) => d.scheduledAt),
+    headsign: departures.some((d) => d.headsign),
+    delay: departures.some((d) => d.delaySeconds !== null || d.cancelled),
+  }
   return (
-    <Table className="mt-3 sm:min-w-[520px]">
+    <Table className={cn('mt-3', has.scheduled && 'sm:min-w-[520px]')}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead scope="col">Sched.</TableHead>
-          <TableHead scope="col">Est.</TableHead>
+          {has.scheduled && <TableHead scope="col">Sched.</TableHead>}
+          <TableHead scope="col" className={cn(!has.headsign && 'w-32')}>Est.</TableHead>
           <TableHead scope="col">Route</TableHead>
-          <TableHead scope="col">To</TableHead>
-          <TableHead scope="col">Delay</TableHead>
+          {has.headsign && <TableHead scope="col">To</TableHead>}
+          {has.delay && <TableHead scope="col">Delay</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {departures.map((d, i) => (
           <TableRow key={`${d.trip?.id ?? d.routeId}-${d.estimatedAt ?? d.scheduledAt}-${i}`} className={cn(d.cancelled && 'line-through')}>
-            <TableCell className="tabular-nums">{formatTime(d.scheduledAt)}</TableCell>
+            {has.scheduled && <TableCell className="tabular-nums">{formatTime(d.scheduledAt)}</TableCell>}
             <TableCell className="tabular-nums">{d.estimatedAt ? `${d.realtime ? '~' : ''}${formatTime(d.estimatedAt)}` : '—'}</TableCell>
             <TableCell>
               <span className="inline-flex items-center gap-1.5" title={modeLabel(d.mode)}>
@@ -142,10 +148,12 @@ function DepartureTable({ departures }: { departures: Departure[] }) {
                 )}
               </span>
             </TableCell>
-            <TableCell className="max-sm:whitespace-normal">{d.headsign ?? '—'}</TableCell>
-            <TableCell className={cn('tabular-nums', (d.delaySeconds ?? 0) >= 180 && 'text-status-delayed')}>
-              {d.cancelled ? 'Cancelled' : d.delaySeconds === null ? '—' : formatDelay(d.delaySeconds)}
-            </TableCell>
+            {has.headsign && <TableCell className="max-sm:whitespace-normal">{d.headsign ?? '—'}</TableCell>}
+            {has.delay && (
+              <TableCell className={cn('tabular-nums', (d.delaySeconds ?? 0) >= 180 && 'text-status-delayed')}>
+                {d.cancelled ? 'Cancelled' : d.delaySeconds === null ? '—' : formatDelay(d.delaySeconds)}
+              </TableCell>
+            )}
           </TableRow>
         ))}
       </TableBody>

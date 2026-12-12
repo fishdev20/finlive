@@ -21,7 +21,7 @@ const buttonBase = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-foreground hover:text-background",
         ghost: "text-foreground hover:bg-accent aria-pressed:bg-accent aria-expanded:bg-accent",
         destructive: "bg-destructive text-destructive-foreground hover:bg-foreground hover:text-background",
-        link: "h-auto px-0 normal-case tracking-normal text-sm font-normal text-foreground underline underline-offset-4 decoration-1 hover:decoration-2",
+        link: "normal-case tracking-normal text-sm font-normal text-foreground underline underline-offset-4 decoration-1 hover:decoration-2",
       },
       size: {
         default: "h-9 gap-2 px-4 pointer-coarse:min-h-10",
@@ -39,6 +39,8 @@ const buttonBase = cva(
         true: raisedClasses,
       },
     },
+    // Text links line up with the text around them; the size padding would indent them.
+    compoundVariants: [{ variant: "link", class: "px-0" }],
     defaultVariants: {
       variant: "default",
       size: "default",

@@ -44,6 +44,15 @@ Status and health tokens point at the functional colours today. They have their 
 
 Muted text is `#5F5F67` in light mode, not Grey. Grey on a muted surface is 4.28:1, below the 4.5:1 that text needs.
 
+## Layout and wording
+
+- **Left edge:** page content, the first cell of a stat row and text links all start on the page edge (16px on phones, 32px from 640px; stat rows from 768px).
+- **Page titles** are `text-5xl`, `sm:text-6xl`, 8px under their label. The landing page is the exception.
+- **Delays** come from `formatDelay` (`+51 min`, `On time`) and averages from `formatAverageDelay` (`5.7 min`). Do not shorten the unit. Only trains that count as late get the delay colour.
+- **Section numbers** are for pages read in order: landing, docs and the inspector. Data pages have none.
+- **Empty columns** are left out when no row has a value, and a notice says why.
+- **Buttons** name what opens: "Open live trains", not "Explore".
+
 ## Type
 
 | Face | Use |

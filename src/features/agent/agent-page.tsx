@@ -114,7 +114,7 @@ export function AgentPage() {
               if (draftValid) choosePath(draft)
             }}
           >
-            <Label className="label" htmlFor="custom-path">
+            <Label className="text-caption text-muted-foreground uppercase" htmlFor="custom-path">
               Custom path
             </Label>
             <div className="flex">

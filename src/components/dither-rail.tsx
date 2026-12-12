@@ -180,7 +180,6 @@ export function DitherRail({ className, width = 320, height = 200 }: { className
       />
       {/* Signal lamp: the one yellow pixel in the scene. */}
       <span aria-hidden className="absolute top-[38%] left-[12%] size-2 border border-primary-foreground bg-primary" />
-      <span className="absolute bottom-2 left-2 bg-background px-1 font-mono text-meta uppercase tracking-wider">Fig. 1 — Main line under catenary</span>
     </div>
   )
 }

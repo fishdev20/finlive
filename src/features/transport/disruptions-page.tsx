@@ -18,10 +18,10 @@ const when = (iso: string | null) => (iso ? `${dateFmt.format(new Date(iso))} ${
  * Provider alert text is rendered as plain text (React escapes it); links are
  * only made from the alert's own URL field, and only for http(s).
  */
-export function AlertList({ alerts, empty = 'No alerts.' }: { alerts: ServiceAlert[]; empty?: string }) {
+export function AlertList({ alerts, empty = 'No alerts.', className }: { alerts: ServiceAlert[]; empty?: string; className?: string }) {
   if (alerts.length === 0) return <p className="mt-3 font-mono text-xs">{empty}</p>
   return (
-    <ul className="mt-3 space-y-3">
+    <ul className={cn('mt-3 grid gap-3', className)}>
       {alerts.map((a) => (
         <li key={a.id} className={cn('border border-border p-3', !a.active && 'border-dashed opacity-80')}>
           <div className="flex flex-wrap items-center gap-2 font-mono text-meta">
@@ -72,11 +72,13 @@ export function DisruptionsPage() {
   return (
     <>
       <header className="flex flex-col gap-4 border-b border-border p-4 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="label">HSL · GTFS Realtime service alerts</p>
-          <FreshnessIndicator freshness={q.data?.freshness} error={q.isError} />
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="label">HSL · GTFS Realtime service alerts</p>
+            <FreshnessIndicator freshness={q.data?.freshness} error={q.isError} />
+          </div>
+          <h1 className="mt-2 font-pixel text-5xl leading-none sm:text-6xl">Disruptions</h1>
         </div>
-        <h1 className="font-pixel text-5xl leading-none">Disruptions</h1>
         <p className="max-w-prose text-sm">Service alerts published by HSL, shown as received. Railway traffic notices from Digitraffic are not included yet.</p>
         <div className="flex flex-wrap gap-4">
           <ToggleGroup variant="outline" size="sm" spacing={1} className="flex-wrap" aria-label="Mode" value={[mode]} onValueChange={([m]) => setMode((m as TransportMode | undefined) ?? 'all')}>
@@ -100,11 +102,11 @@ export function DisruptionsPage() {
           <Stat label="Warning or severe" value={q.data.summary.bySeverity.warning + q.data.summary.bySeverity.severe} pixel accent={q.data.summary.bySeverity.warning + q.data.summary.bySeverity.severe > 0} />
         </div>
       )}
-      <div className="max-w-4xl p-4 sm:p-8">
+      <div className="p-4 sm:p-8">
         {q.isPending && <PixelLoader label="Loading alerts" />}
         {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
         <Warnings warnings={q.data?.warnings} className="mb-3" />
-        {q.data && <AlertList alerts={q.data.data} empty={include === 'active' ? 'No active alerts.' : 'No alerts published.'} />}
+        {q.data && <AlertList className="mt-0 lg:grid-cols-2" alerts={q.data.data} empty={include === 'active' ? 'No active alerts.' : 'No alerts published.'} />}
       </div>
     </>
   )

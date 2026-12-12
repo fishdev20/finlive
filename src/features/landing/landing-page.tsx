@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { motion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { queries } from '@/lib/api'
+import { formatAverageDelay } from '@/lib/format'
 import { buttonVariants } from '@/components/ui/button'
 import { DitherRail } from '@/components/dither-rail'
 import { FreshnessIndicator, SectionLabel, Stat } from '@/components/status'
@@ -21,28 +22,22 @@ export function LandingPage() {
     <>
       {/* Hero: Swiss grid, headline left, figure right */}
       <section className="grid border-b border-border lg:grid-cols-12">
-        <div className="flex flex-col justify-between gap-10 p-4 pt-10 sm:p-8 lg:col-span-7 lg:border-r lg:border-border">
-          <div className="flex items-center justify-between font-mono text-meta uppercase tracking-wider">
-            <span>Finnish rail network · live</span>
-            <span className="text-muted-foreground">60.17°N 24.94°E</span>
-          </div>
+        <div className="flex flex-col justify-between gap-10 p-4 pt-10 sm:p-8 lg:col-span-7 lg:pt-16 lg:border-r lg:border-border">
           <motion.div {...enter}>
             <h1 className="font-pixel text-display uppercase">
               Finland
               <br />
               in motion
             </h1>
-            <p className="mt-6 font-mono text-sm uppercase tracking-[0.2em]">
-              One network, two interfaces
-            </p>
-            <p className="mt-6 max-w-xl text-base">
-              Every train on the Finnish rail network, live. People get an interactive map. Agents get compact Markdown or structured JSON — from
-              the same URL, chosen by the <code className="font-mono text-sm">Accept</code> header.
+            <p className="mt-8 text-xl">One network, two interfaces</p>
+            <p className="mt-3 max-w-xl text-base text-muted-foreground">
+              Every train on the Finnish rail network, live. People get an interactive map. Agents get compact Markdown or structured JSON from
+              the same URL, chosen by the <code className="font-mono text-sm text-foreground">Accept</code> header.
             </p>
           </motion.div>
           <div className="flex flex-wrap gap-3">
             <Link to="/transport/trains" className={buttonVariants({ size: 'lg', variant: 'signal' })}>
-              Explore network <ArrowRight />
+              Open live trains <ArrowRight />
             </Link>
             <Link to="/agent" className={buttonVariants({ size: 'lg', variant: 'outline' })}>
               Agent inspector
@@ -69,7 +64,7 @@ export function LandingPage() {
           <Stat label="Unknown status" value={value(n?.unknown)} pixel loading={network.isPending} hint="no delay data" />
           <Stat
             label="Avg delay"
-            value={value(n?.averageDelaySeconds, (s) => `${(s / 60).toFixed(1)}m`)}
+            value={value(n?.averageDelaySeconds, formatAverageDelay)}
             pixel
             loading={network.isPending}
             hint="known delays only"
@@ -82,18 +77,18 @@ export function LandingPage() {
       <section className="grid border-b border-border md:grid-cols-2">
         <div className="flex flex-col gap-4 p-4 sm:p-8 md:border-r md:border-border">
           <SectionLabel index="02">For people</SectionLabel>
-          <h3 className="font-pixel text-3xl">Map-first explorer</h3>
+          <h3 className="font-pixel text-3xl">Live map of every train</h3>
           <p className="max-w-prose text-sm">
-            Train positions, delays and timetables on a black-and-white map. Filter by type, speed and delay. Drill into any train or station.
+            Positions, delays and timetables on one map. Filter by type, speed and delay, then open any train or station.
           </p>
           <pre tabIndex={0} className="overflow-x-auto border border-border bg-muted p-3 font-mono text-xs">{'GET /transport/trains\nAccept: text/html\n\n→ 200 text/html  (interactive app)'}</pre>
           <Link to="/transport/trains" className={cn(buttonVariants({ variant: 'link' }), 'self-start')}>
-            Open the live map
+            Open live trains
           </Link>
         </div>
         <div className="flex flex-col gap-4 p-4 sm:p-8">
           <SectionLabel index="03">For agents</SectionLabel>
-          <h3 className="font-pixel text-3xl">Same URL, dedicated output</h3>
+          <h3 className="font-pixel text-3xl">Markdown and JSON, same URL</h3>
           <p className="max-w-prose text-sm">
             Markdown and JSON renderers are written for models, not scraped from the page: compact tables, explicit units, freshness and source on every response.
           </p>
@@ -115,7 +110,7 @@ export function LandingPage() {
         </div>
         <dl className="grid gap-x-8 gap-y-3 font-mono text-xs md:col-span-8 md:grid-cols-2">
           <div>
-            <dt className="label">Train positions & timetables</dt>
+            <dt className="label">Train positions and timetables</dt>
             <dd>Digitraffic Railway API, Fintraffic. CC BY 4.0. Positions refresh every 10 s, schedules every 30 s.</dd>
           </div>
           <div>

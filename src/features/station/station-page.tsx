@@ -41,7 +41,7 @@ export function StationPage() {
         <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-8 lg:border-r lg:border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label">
-              Station · {station.code} · {station.kind.replace('_', ' ')}
+              {station.kind.replace(/_/g, ' ')} · {station.code}
               {station.passengerTraffic ? ' · passenger traffic' : ''}
             </p>
             <FreshnessIndicator freshness={board.data.freshness} />
@@ -64,11 +64,11 @@ export function StationPage() {
       </div>
       <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-2">
         <section>
-          <SectionLabel index="01">Departures</SectionLabel>
+          <SectionLabel>Departures</SectionLabel>
           <Board entries={departures} kind="departure" />
         </section>
         <section>
-          <SectionLabel index="02">Arrivals</SectionLabel>
+          <SectionLabel>Arrivals</SectionLabel>
           <Board entries={arrivals} kind="arrival" />
         </section>
       </div>

@@ -78,7 +78,7 @@ export function VehiclePage() {
             <Link to="/transport" search={{ selected: v.id }} className={buttonVariants({ variant: 'outline' })}>
               On the live map
             </Link>
-            <Link to="/agent" search={{ path: doc.url }} className={buttonVariants({ variant: 'ghost' })}>
+            <Link to="/agent" search={{ path: doc.url }} className={buttonVariants({ variant: 'outline' })}>
               Agent representation
             </Link>
           </div>
@@ -90,14 +90,14 @@ export function VehiclePage() {
         )}
       </div>
       <div className="grid grid-cols-2 border-b border-border sm:grid-cols-4 [&>*]:border-border [&>*:not(:last-child)]:border-r max-sm:[&>*:nth-child(-n+2)]:border-b">
-        <Stat label="Speed" value={formatSpeed(v.speedKmh)} pixel hint="km/h; — = not reported" />
+        <Stat label="Speed" value={formatSpeed(v.speedKmh)} pixel hint={v.speedKmh === null ? 'not reported' : 'km/h'} />
         <Stat label="Delay" value={v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)} pixel accent={v.status === 'delayed'} hint={v.delaySeconds === null ? 'not reported by the provider' : 'vs schedule'} />
         <Stat label="Heading" value={compass(v.headingDegrees)} hint={v.headingDegrees === null ? 'not reported' : 'provider bearing'} />
         <Stat label="Occupancy" value={v.occupancy ? OCCUPANCY_LABEL[v.occupancy] : '—'} hint={v.occupancy ? 'HSL' : 'not reported'} />
       </div>
       <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-2">
         <section>
-          <SectionLabel index="01">Trip</SectionLabel>
+          <SectionLabel>Trip</SectionLabel>
           <dl className="mt-3 grid grid-cols-[9rem_1fr] gap-y-1.5 font-mono text-xs">
             <dt className="text-muted-foreground">Mode</dt>
             <dd>{modeLabel(v.mode)}</dd>
@@ -129,7 +129,7 @@ export function VehiclePage() {
           </dl>
         </section>
         <section>
-          <SectionLabel index="02">Provider records</SectionLabel>
+          <SectionLabel>Provider records</SectionLabel>
           <Table className="mt-3">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
