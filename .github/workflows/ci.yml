@@ -1,0 +1,31 @@
+# Typecheck, lint, unit/integration tests, production build and Playwright e2e.
+# Offline: the e2e suite runs the Worker against scripts/fixture-server.mjs.
+# No deploy step: deployment stays manual (pnpm deploy).
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.4.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+      - name: Production bundle must not point at the fixture server
+        run: "! grep -rl '127.0.0.1:4599' dist"
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results

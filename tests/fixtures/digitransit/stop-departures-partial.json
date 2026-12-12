@@ -1,0 +1,98 @@
+{
+ "_note": "SYNTHETIC partial response: data plus errors.",
+ "data": {
+  "stop": {
+   "gtfsId": "HSL:1113131",
+   "name": "Pasilan asema",
+   "stoptimesWithoutPatterns": [
+    {
+     "serviceDay": 1796940000,
+     "scheduledDeparture": 77340,
+     "realtimeDeparture": 77460,
+     "departureDelay": 120,
+     "realtime": true,
+     "realtimeState": "UPDATED",
+     "headsign": "Kamppi",
+     "trip": {
+      "gtfsId": "HSL:1077_20261211_Pe_1_2130",
+      "directionId": "1",
+      "route": {
+       "gtfsId": "HSL:1077",
+       "shortName": "77",
+       "mode": "BUS"
+      }
+     }
+    },
+    {
+     "serviceDay": 1796940000,
+     "scheduledDeparture": 77520,
+     "realtimeDeparture": 77520,
+     "departureDelay": 0,
+     "realtime": false,
+     "realtimeState": "SCHEDULED",
+     "headsign": "Eira",
+     "trip": {
+      "gtfsId": "HSL:1001_20261211_Pe_2_2132",
+      "directionId": "0",
+      "route": {
+       "gtfsId": "HSL:1001",
+       "shortName": "1",
+       "mode": "TRAM"
+      }
+     }
+    },
+    {
+     "serviceDay": 1796940000,
+     "scheduledDeparture": 77700,
+     "realtimeDeparture": 77670,
+     "departureDelay": -30,
+     "realtime": true,
+     "realtimeState": "UPDATED",
+     "headsign": "Riihimäki",
+     "trip": {
+      "gtfsId": "HSL:3001R_20261211_Pe_1_2135",
+      "directionId": "0",
+      "route": {
+       "gtfsId": "HSL:3001R",
+       "shortName": "R",
+       "mode": "RAIL"
+      }
+     }
+    },
+    {
+     "serviceDay": 1796940000,
+     "scheduledDeparture": 77880,
+     "realtimeDeparture": null,
+     "departureDelay": null,
+     "realtime": true,
+     "realtimeState": "CANCELED",
+     "headsign": "Vuosaari",
+     "trip": {
+      "gtfsId": "HSL:1077_20261211_Pe_1_2139",
+      "directionId": "1",
+      "route": {
+       "gtfsId": "HSL:1077",
+       "shortName": "77",
+       "mode": "BUS"
+      }
+     }
+    },
+    {
+     "serviceDay": "not-a-number",
+     "scheduledDeparture": 1,
+     "realtimeDeparture": 1,
+     "departureDelay": 0,
+     "realtime": true,
+     "realtimeState": "UPDATED",
+     "headsign": "Malformed record",
+     "trip": null
+    }
+   ]
+  }
+ },
+ "errors": [
+  {
+   "message": "Exception while fetching data (/stop/stoptimesWithoutPatterns[2]/trip) : timeout"
+  }
+ ]
+}

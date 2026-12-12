@@ -1,0 +1,8 @@
+# Local secrets for `pnpm dev` (wrangler / @cloudflare/vite-plugin).
+# Copy to .dev.vars (git-ignored) and fill in. Never commit real keys.
+#
+# Digitransit API key: register at https://portal-api.digitransit.fi/ and
+# subscribe to the routing API. Optional: without it, HSL stop departures use
+# GTFS-RT trip-update predictions (no scheduled times, no delays) and
+# /api/sources lists Digitransit as "disabled".
+DIGITRANSIT_SUBSCRIPTION_KEY=

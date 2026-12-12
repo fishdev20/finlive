@@ -1,0 +1,65 @@
+/**
+ * For more details on how to configure Wrangler, refer to:
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "finlive",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-12-08",
+	"assets": {
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		/**
+		 * These paths reach the Worker before Static Assets so the same URL can be
+		 * negotiated into HTML (the SPA shell), Markdown or JSON, and so unknown
+		 * /api/* routes get a JSON 404 instead of the SPA fallback.
+		 * Everything else (JS, CSS, fonts, images) is served directly as an asset.
+		 */
+		"run_worker_first": [
+			"/",
+			"/api/*",
+			"/transport",
+			"/transport/*",
+			"/stations/*",
+			"/routes",
+			"/routes/*",
+			"/stops/*",
+			"/disruptions",
+			"/network",
+			"/agent",
+			"/docs",
+			"/llms.txt",
+			"/openapi.json"
+		]
+	},
+	"vars": {
+		"DIGITRAFFIC_BASE_URL": "https://rata.digitraffic.fi/api/v1",
+		/** Sent as the Digitraffic-User header, as Digitraffic asks clients to identify themselves. */
+		"DIGITRAFFIC_USER": "finlive/0.1",
+		/** HSL GTFS Realtime (public, no key). */
+		"HSL_REALTIME_BASE_URL": "https://realtime.hsl.fi",
+		"DIGITRANSIT_URL": "https://api.digitransit.fi/routing/v2/hsl/gtfs/v1"
+		/**
+		 * DIGITRANSIT_SUBSCRIPTION_KEY is a secret, never a var:
+		 *   production: npx wrangler secret put DIGITRANSIT_SUBSCRIPTION_KEY
+		 *   local:      .dev.vars (see .dev.vars.example; git-ignored)
+		 * Without it, stop departures fall back to HSL trip updates.
+		 */
+	},
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	"env": {
+		/** Used by Playwright: points the provider at the local fixture server. */
+		"e2e": {
+			"vars": {
+				"DIGITRAFFIC_BASE_URL": "http://127.0.0.1:4599/api/v1",
+				"DIGITRAFFIC_USER": "finlive/e2e",
+				"HSL_REALTIME_BASE_URL": "http://127.0.0.1:4599",
+				"DIGITRANSIT_URL": "http://127.0.0.1:4599/routing/v2/hsl/gtfs/v1"
+			}
+		}
+	}
+}

@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "geist/css/pixel.css";
+@import "geist/css/mono.css";
+
+/*
+ * Design system: Tactical Print.
+ * Warm paper, high-contrast ink, signal orange for the one thing that matters,
+ * sharp rectangles, hairline rules, dithered imagery, pixel status indicators.
+ * Light only.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+/* Brand tokens: raw palette, type, motion. Components use semantic tokens below. */
+@theme {
+    --color-paper: #f2f0e7;
+    --color-surface: #e7e5dc;
+    --color-ink: #171717;
+    --color-signal: #ff4d00;
+    /* Signal as text: #ff4d00 is 3.0:1 on paper; this cut is 4.7:1 for delays and errors in running text. */
+    --color-signal-ink: #c23a00;
+    /* Reference muted. Used for rules and decoration; text uses --muted-foreground (AA contrast). */
+    --color-muted-ink: #77776f;
+
+    --font-pixel: "Geist Pixel", "Geist Mono", ui-monospace, monospace;
+    --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Small mono meta: hints, units, table notes. The one size below body text. */
+    --text-meta: 11px;
+    --text-meta--line-height: 16px;
+    --text-caption: 11px;
+    --text-caption--line-height: 1.3;
+    --text-caption--letter-spacing: 0.08em;
+    --text-display: clamp(3rem, 9vw, 7.5rem);
+    --text-display--line-height: 0.9;
+
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --animate-blink: blink 1.2s steps(1, end) infinite;
+    --animate-pixel: pixel 0.9s steps(1, end) infinite;
+
+    @keyframes blink {
+        50% {
+            opacity: 0;
+        }
+    }
+    @keyframes pixel {
+        0%, 100% {
+            opacity: 1;
+        }
+        33% {
+            opacity: 0.15;
+        }
+    }
+}
+
+/* shadcn semantic tokens mapped onto the palette. */
+@theme inline {
+    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-pixel);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: var(--radius);
+    --radius-md: var(--radius);
+    --radius-lg: var(--radius);
+    --radius-xl: var(--radius);
+    --radius-2xl: var(--radius);
+    --radius-3xl: var(--radius);
+    --radius-4xl: var(--radius);
+}
+
+:root {
+    --background: #f2f0e7;
+    --foreground: #171717;
+    --card: #f2f0e7;
+    --card-foreground: #171717;
+    --popover: #f2f0e7;
+    --popover-foreground: #171717;
+    --primary: #171717;
+    --primary-foreground: #f2f0e7;
+    --secondary: #e7e5dc;
+    --secondary-foreground: #171717;
+    --muted: #e7e5dc;
+    /* #77776f is 4.0:1 on paper; text needs 4.5:1, so muted text is one step darker. */
+    --muted-foreground: #5c5c55;
+    --accent: #e7e5dc;
+    --accent-foreground: #171717;
+    --destructive: #b42318;
+    --border: #171717;
+    --input: #171717;
+    --ring: #ff4d00;
+    --chart-1: #171717;
+    --chart-2: #ff4d00;
+    --chart-3: #77776f;
+    --chart-4: #5c5c55;
+    --chart-5: #e7e5dc;
+    --radius: 0px;
+    --sidebar: #f2f0e7;
+    --sidebar-foreground: #171717;
+    --sidebar-primary: #171717;
+    --sidebar-primary-foreground: #f2f0e7;
+    --sidebar-accent: #e7e5dc;
+    --sidebar-accent-foreground: #171717;
+    --sidebar-border: #171717;
+    --sidebar-ring: #ff4d00;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring;
+    }
+    html {
+        @apply font-sans antialiased;
+        color-scheme: light;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+    /* Grid items refuse to shrink below their content by default, so one wide table or
+       code block widens the whole page on phones. Let them shrink; the wide part scrolls. */
+    .grid > * {
+        min-width: 0;
+    }
+    :focus-visible {
+        outline-width: 2px;
+        outline-style: solid;
+        outline-offset: 2px;
+    }
+    ::selection {
+        @apply bg-signal text-ink;
+    }
+}
+
+@layer components {
+    /* Small uppercase mono label: section wayfinding, table headers, metadata. */
+    .label {
+        @apply font-mono text-caption uppercase text-muted-foreground;
+    }
+    /* Hairline rule in muted ink, for dense tables and dividers inside ink frames. */
+    .rule {
+        @apply border-muted-ink/40;
+    }
+}
+
+/* Ordered-dither texture for empty states and frames (a print screen, not a gradient). */
+@utility bg-dither {
+    background-image: radial-gradient(var(--color-ink) 0.6px, transparent 0.7px);
+    background-size: 4px 4px;
+}
+
+/* MapLibre controls in the house style: square ink frame on paper, no shadow. */
+.maplibregl-ctrl-group:not(:empty) {
+    border: 1px solid var(--color-ink);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--color-paper);
+}
+.maplibregl-ctrl-group button + button {
+    border-top: 1px solid var(--color-ink);
+}
+.maplibregl-ctrl-group button:not(:disabled):hover {
+    background-color: var(--color-surface);
+}
+
+@media (pointer: coarse) {
+    /* Doubled class: MapLibre's stylesheet loads later with the route chunk. */
+    .maplibregl-ctrl.maplibregl-ctrl-group button {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* MapLibre attribution in the house type, not the library's default sans. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+    background: color-mix(in srgb, var(--color-paper) 90%, transparent);
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-muted-foreground);
+}
+.maplibregl-ctrl-attrib a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

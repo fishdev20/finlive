@@ -1,0 +1,50 @@
+{
+ "capturedAt": "2026-12-12T10:01:34.000Z",
+ "baseTime": "2026-12-11T19:26:37.000Z",
+ "shiftSeconds": -52497,
+ "busyStop": "1113131",
+ "vehicles": 33,
+ "trips": 39,
+ "alerts": 14,
+ "duplicate": {
+  "hsl": "90/1099",
+  "digitraffic": {
+   "date": "2026-12-11",
+   "number": 1632
+  }
+ },
+ "synthetic": [
+  {
+   "id": "vehicle_position_90/1099",
+   "why": "commuter train duplicate of Digitraffic 1632 (line H, same scheduled origin departure, ~28 m apart)"
+  },
+  {
+   "id": "vehicle_position_90/2005",
+   "why": "invalid longitude 250.011 (position must be dropped, vehicle kept)"
+  },
+  {
+   "id": "vehicle_position_22/999",
+   "why": "vehicle without position"
+  },
+  {
+   "id": "vehicle_position_orphan",
+   "why": "no vehicle id (rejected)"
+  },
+  {
+   "id": "vehicle_position_18/998",
+   "why": "route 9999X not in static index (mode null)"
+  },
+  {
+   "id": "vehicle_position_12/997",
+   "why": "bearing 0 with speed 0 (heading unknown, speed 0 km/h is a real reading)"
+  },
+  {
+   "id": "synthetic-escape",
+   "why": "alert text with Markdown/HTML that renderers must escape"
+  },
+  {
+   "id": "synthetic-expired",
+   "why": "alert whose only active period has ended"
+  }
+ ]
+}

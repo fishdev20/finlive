@@ -1,0 +1,202 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { Check, Copy, Crosshair } from 'lucide-react'
+import type { TimetableEvent } from '@shared/domain'
+import { ApiRequestError, getJson, queries } from '@/lib/api'
+import { useExplorer } from '@/lib/store'
+import { formatAge, formatClock, formatCoord, formatDelay, formatTime, stationName, trainLabel } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { ErrorState, FreshnessIndicator, PixelLoader, SectionLabel, Stat, StatusBadge } from '@/components/status'
+import { Badge } from '@/components/ui/badge'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { RailMap } from '@/features/map/rail-map'
+import { useNow } from '@/lib/use-now'
+
+export function TrainPage() {
+  const { date, number } = useParams({ from: '/transport/trains/$date/$number' })
+  const train = useQuery(queries.train(date, number))
+  const selectTrain = useExplorer((s) => s.selectTrain)
+  const resetFilters = useExplorer((s) => s.resetFilters)
+  const navigate = useNavigate()
+  const now = useNow(1000)
+  const path = `/transport/trains/${date}/${number}`
+
+  if (train.isPending) return <PixelLoader label="Loading train" className="p-8" />
+  if (train.isError) {
+    const notFound = train.error instanceof ApiRequestError && (train.error.status === 404 || train.error.status === 400)
+    return (
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-8">
+        <p className="label">Train {number} · {date}</p>
+        {notFound ? (
+          <>
+            <h1 className="font-pixel text-4xl">Train not found</h1>
+            <p className="text-sm">Digitraffic has no train {number} departing on {date}.</p>
+            <Link to="/transport/trains" className={cn(buttonVariants({ variant: 'link' }), 'self-start')}>
+              Back to live trains
+            </Link>
+          </>
+        ) : (
+          <ErrorState error={train.error} onRetry={() => void train.refetch()} />
+        )}
+      </div>
+    )
+  }
+
+  const doc = train.data
+  const t = doc.data
+  const p = t.position
+
+  const track = () => {
+    resetFilters()
+    selectTrain(t.id)
+    void navigate({ to: '/transport/trains' })
+  }
+
+  return (
+    <>
+      <div className="grid border-b border-ink lg:grid-cols-12">
+        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-8 lg:border-r lg:border-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="label">
+              {t.trainCategory ?? 'Train'} · {t.operator?.toUpperCase() ?? '—'} · {date}
+            </p>
+            <FreshnessIndicator freshness={doc.freshness} />
+          </div>
+          <h1 className="font-pixel text-6xl leading-none sm:text-7xl">{trainLabel(t.trainType, t.trainNumber)}</h1>
+          <p className="font-mono text-sm">
+            {stationName(t.origin)} <span className="text-muted-foreground">→</span> {stationName(t.destination)}
+            {t.commuterLine && <Badge variant="outline" className="ml-2 border-ink">Line {t.commuterLine}</Badge>}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={t.status} />
+            {t.cancelled && <span className="font-mono text-xs uppercase">Train cancelled</span>}
+            <span className="font-mono text-meta text-muted-foreground">{t.id}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={track} disabled={!p}>
+              <Crosshair /> Track on map
+            </Button>
+            <CopyJson path={`/api/trains/${date}/${number}`} />
+            <Link to="/agent" search={{ path }} className={buttonVariants({ variant: 'outline' })}>
+              Agent representation
+            </Link>
+          </div>
+        </header>
+        <div className="min-h-[220px] lg:col-span-4">
+          {p ? (
+            <RailMap className="h-full min-h-[220px] max-lg:border-t max-lg:border-ink" point={p} interactive={false} initialZoom={8} />
+          ) : (
+            <div className="flex h-full min-h-[220px] items-center justify-center bg-dither p-6 max-lg:border-t max-lg:border-ink">
+              <p className="border border-ink bg-paper px-3 py-2 font-mono text-xs">No current position reported</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 border-b border-ink md:grid-cols-4 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2)]:border-r-0 max-md:[&>*:nth-child(-n+2)]:border-b">
+        <Stat label="Current speed" value={p?.speedKmh ?? '—'} hint={p ? 'km/h' : 'no position'} pixel />
+        <Stat label="Delay" value={t.delaySeconds === null ? '—' : formatDelay(t.delaySeconds)} hint="at last reported point" pixel accent={t.status === 'delayed'} />
+        <Stat label="Next stop" value={stationName(t.nextStation)} hint={t.nextStation?.code} />
+        <Stat
+          label="Position"
+          value={p ? formatCoord(p.latitude, p.longitude) : '—'}
+          hint={p ? `${formatClock(p.observedAt)} · ${formatAge(p.observedAt, now)}${p.stale ? ' · stale' : ''}` : t.runningCurrently ? 'running, no GPS fix' : 'not running'}
+          className="[&>span:nth-child(2)]:text-base"
+        />
+      </div>
+
+      <section className="p-4 sm:p-8">
+        <SectionLabel index="01">Timetable</SectionLabel>
+        <p className="mt-2 font-mono text-meta text-muted-foreground">Times in Finnish local time. Actual times are reported by the provider; estimates are live forecasts.</p>
+        <Timetable events={t.timetable} />
+      </section>
+    </>
+  )
+}
+
+function Timetable({ events }: { events: TimetableEvent[] }) {
+  // Merge arrival + departure at the same station into one row.
+  const rows: { station: TimetableEvent['station']; arrival?: TimetableEvent; departure?: TimetableEvent }[] = []
+  for (const e of events) {
+    const last = rows.at(-1)
+    if (last && last.station.code === e.station.code && e.type === 'departure' && !last.departure) last.departure = e
+    else rows.push({ station: e.station, [e.type]: e })
+  }
+  const passedIdx = rows.findLastIndex((r) => (r.departure ?? r.arrival)?.actualAt)
+
+  return (
+    <Table className="mt-4 min-w-[640px]">
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead scope="col">Station</TableHead>
+          <TableHead scope="col">Track</TableHead>
+          <TableHead scope="col">Arr. sched.</TableHead>
+          <TableHead scope="col">Arr. actual/est.</TableHead>
+          <TableHead scope="col">Dep. sched.</TableHead>
+          <TableHead scope="col">Dep. actual/est.</TableHead>
+          <TableHead scope="col">Delay</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r, i) => {
+          const last = r.departure ?? r.arrival!
+          const passed = i <= passedIdx
+          const next = i === passedIdx + 1
+          return (
+            <TableRow key={`${r.station.code}-${i}`} data-state={next ? 'selected' : undefined} className={cn(passed && 'text-muted-foreground', next && 'bg-surface text-ink')}>
+              <TableHead scope="row" className={cn('h-auto py-1.5 font-mono text-xs normal-case', passed ? 'text-muted-foreground' : 'text-ink')}>
+                {next && <span className="mr-1 text-signal-ink" aria-label="next">▶</span>}
+                <Link to="/stations/$code" params={{ code: r.station.code }} className="hover:underline">
+                  {stationName(r.station)}
+                </Link>{' '}
+                <span className="text-muted-foreground">{r.station.code}</span>
+                {last.cancelled && <span className="ml-1 uppercase">cancelled</span>}
+              </TableHead>
+              <TableCell>{last.track ?? '—'}</TableCell>
+              <TableCell className="tabular-nums">{formatTime(r.arrival?.scheduledAt)}</TableCell>
+              <TableCell className="tabular-nums">
+                <ActualOrEstimate e={r.arrival} />
+              </TableCell>
+              <TableCell className="tabular-nums">{formatTime(r.departure?.scheduledAt)}</TableCell>
+              <TableCell className="tabular-nums">
+                <ActualOrEstimate e={r.departure} />
+              </TableCell>
+              <TableCell className={cn('tabular-nums', (last.delaySeconds ?? 0) >= 180 && 'text-signal-ink')}>
+                {last.delaySeconds === null ? '—' : formatDelay(last.delaySeconds)}
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}
+
+function ActualOrEstimate({ e }: { e?: TimetableEvent }) {
+  if (!e) return <>—</>
+  if (e.actualAt) return <>{formatTime(e.actualAt)}</>
+  if (e.estimatedAt) return <span className="text-muted-foreground">~{formatTime(e.estimatedAt)}</span>
+  return <>—</>
+}
+
+function CopyJson({ path }: { path: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'error'>('idle')
+  const copy = async () => {
+    try {
+      const doc = await getJson<unknown>(path)
+      await navigator.clipboard.writeText(JSON.stringify(doc, null, 2))
+      setState('copied')
+    } catch {
+      setState('error')
+    }
+    setTimeout(() => setState('idle'), 2000)
+  }
+  return (
+    <Button variant="outline" onClick={copy}>
+      {state === 'copied' ? <Check /> : <Copy />}
+      {state === 'copied' ? 'Copied' : state === 'error' ? 'Copy failed' : 'Copy JSON'}
+    </Button>
+  )
+}
