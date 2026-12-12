@@ -1,0 +1,108 @@
+# FinLive design system
+
+Industrial minimalism: black structure on white (or the reverse), thin rectangles, flat panels, and one yellow. It is built on shadcn/ui (`base-nova`), Base UI and Tailwind CSS v4.
+
+- Tokens: `src/global.css`
+- Components: `src/components/ui`
+- Live showcase: run `pnpm dev` and open `/design-system`. It is not in production builds.
+
+## Rules
+
+1. **Use semantic tokens, never colour values.** `bg-primary`, not `bg-[#ffd641]` or `bg-yellow-400`.
+2. **Yellow means brand, primary action or selected.** Never delayed, never warning, never decoration.
+3. **Yellow is a fill with black on it.** On white its contrast is 1.4:1, so it cannot be text, a thin line or a focus ring there. Give it a black edge (`border-primary-foreground`).
+4. **Status is never colour alone.** It always has a label, a shape or a fill pattern as well.
+5. **Panels are flat.** One thin border, no shadow. `shadow-hard` is for the main action on a page.
+6. **Corners are square.** A circle is used only where the shape has meaning: buses and stations.
+
+## Colour
+
+All standard shadcn variables are defined in `:root` (light) and `.dark`, including `--sidebar-*` and `--chart-*`. Palette: Bright Sun `#FFD641`, Black `#030303`, White `#FDFDFD`, Grey `#71717A`, Alto `#DBDBDD`, Shark `#1D1D20`.
+
+| Use | Token |
+| --- | --- |
+| Page, panels, overlays | `background`, `card`, `popover` |
+| Quiet fills, hover | `muted`, `accent`, `secondary` |
+| Text, secondary text | `foreground`, `muted-foreground` |
+| Frames and form controls | `border`, `input` |
+| Brand, primary action, selected | `primary` + `primary-foreground` |
+| Keyboard focus | `ring` (black in light, yellow in dark) |
+
+Additions to the shadcn set:
+
+| Token | Use |
+| --- | --- |
+| `border-subtle` | Row and list rules inside a frame |
+| `warning`, `success`, `info`, `destructive-foreground` | Functional colours, each with a `-foreground` |
+| `status-on-time`, `status-delayed`, `status-cancelled`, `status-unknown` | Service status |
+| `health-ok`, `health-stale`, `health-error` | Provider and data freshness |
+| `hard-shadow` | Colour of `shadow-hard` |
+| `map-*` | Basemap colours |
+
+Status and health tokens point at the functional colours today. They have their own names so that one can change without affecting the others.
+
+Muted text is `#5F5F67` in light mode, not Grey. Grey on a muted surface is 4.28:1, below the 4.5:1 that text needs.
+
+## Type
+
+| Face | Use |
+| --- | --- |
+| Geist Pixel (`font-pixel`, `font-heading`) | Page and panel titles, large figures |
+| Geist Sans (`font-sans`) | Running text |
+| Geist Mono (`font-mono`) | Controls, tables, times, labels |
+
+Sizes below body text: `text-meta` (11px) for hints and units, and the `.label` class for section and field names.
+
+## Components
+
+| Component | Notes |
+| --- | --- |
+| Button | `default` is yellow. `signal` is the same with the hard shadow: use it once per page. Other variants are neutral. |
+| Toggle, Toggle Group | Pressed is solid foreground, not yellow, so filter bars stay calm |
+| Checkbox | Checked is yellow with a black tick |
+| Badge | Use `outline` for repeated metadata. `default` is yellow. |
+| Table | `data-state="selected"` gives a grey fill and a yellow edge |
+| Progress | Foreground fill, always next to a printed value |
+
+**Adding a shadcn component:** run `pnpm dlx shadcn@latest add <name>`, and check the diff if it offers to overwrite an existing file. Colours, square corners and flat shadows follow from the tokens, because the `--radius-*` tokens are 0 and `--shadow-2xs` to `--shadow-2xl` are empty. Then:
+
+- Check for `rounded-full` (Switch and Radio use it on purpose).
+- Do not combine `outline-none` with `focus-visible:outline-2`. In Tailwind v4 the first cancels the second and the focus ring disappears.
+- Add the component to the showcase.
+
+## Themes
+
+Light, dark and system. System is the default. The choice is stored in `localStorage` as `finlive-theme`.
+
+- `src/lib/theme.ts` holds the logic. `useTheme()` returns the resolved theme for code that draws pixels.
+- A small script in `index.html` applies the theme before first paint. It repeats the rule in `theme.ts`, so change both together.
+
+## Map
+
+MapLibre cannot read CSS variables. `readMapColors()` in `src/features/map/map-style.ts` reads the tokens at load and on every theme change, then recolours the basemap, markers and layers in place.
+
+| Marker | Meaning |
+| --- | --- |
+| Shape | Mode: square train, square with M metro, diamond tram, circle bus, triangle ferry, dashed square unknown |
+| Solid | On time |
+| Grey | Delay unknown |
+| Hollow, thick edge in the delay colour | Delayed |
+| Hollow, thin edge in the cancelled colour | Cancelled |
+| Yellow with a black edge | Selected |
+
+Route lines are yellow on a black casing. Attribution must stay visible: the map data licences require it.
+
+## Dithering
+
+`DitherRail` draws in the two theme colours, with a darker night version in dark mode. `bg-dither` is for empty states. Use both for illustration only, never behind text or data.
+
+## Exceptions
+
+Colour values outside the tokens, each for a reason:
+
+| Where | Why |
+| --- | --- |
+| `index.html` theme colour, `public/favicon.svg` | Read before or outside the stylesheet |
+| `dither-rail.tsx` greyscale | Brightness input for the dither, not a displayed colour |
+| `text-white mix-blend-difference` in `ModeGlyph` | White is what makes the blend invert the M on any fill |
+| `bg-black/50` in the drawer overlay | Standard shadcn scrim, the same in both themes |

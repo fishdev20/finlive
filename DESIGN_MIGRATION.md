@@ -1,8 +1,10 @@
 # Design migration: Tactical Print → Industrial
 
-Status: **draft, awaiting approval**. Audit date: 2026-12-12. No application code has been changed.
+Status: **complete on branch `feat/industrial-design-system`**, not pushed, merged or deployed. Approved and carried out 2026-12-12. Results are in §12. Sections 2 to 10 are the approved plan; where the work differed, §12 says so.
 
-## 1. Decisions needed
+## 1. Decisions
+
+**Outcome:** (1) The six palette colours were confirmed and §4 was used. The reference screenshots never arrived. (2) The 15 missing components are not added; the tokens support them. (3) Light, dark and system, with a selector in the header. (4) Git was initialised, with a baseline commit on `main`.
 
 | # | Question | Recommendation |
 | --- | --- | --- |
@@ -204,37 +206,79 @@ Route `/design-system`, lazy loaded and registered only when `import.meta.env.DE
 ## 11. Implementation checklist
 
 **Before editing**
-- [ ] Decisions in §1 answered
-- [ ] Explorer drawer work finished; baseline commit made
-- [ ] Baseline typecheck, lint, tests, e2e and build recorded
-- [ ] "Before" screenshots captured
+- [x] Decisions in §1 answered
+- [x] Explorer drawer work finished; baseline commit made
+- [x] Baseline typecheck, lint, tests, e2e and build recorded
+- [x] "Before" screenshots captured
 
 **Stage 2: theme**
-- [ ] Light and dark tokens, functional colours, hard-shadow utility
-- [ ] Theme class, system preference, toggle and no-flash script
-- [ ] Fonts confirmed unchanged
+- [x] Light and dark tokens, functional colours, hard-shadow utility
+- [x] Theme class, system preference, toggle and no-flash script
+- [x] Fonts confirmed unchanged
 
 **Stage 3: components**
-- [ ] 17 existing components moved to semantic tokens
-- [ ] All states checked in both themes
+- [x] 17 existing components moved to semantic tokens
+- [x] All states checked in both themes
 
 **Stage 4: application**
-- [ ] Shell and navigation
-- [ ] Both map explorers, panels and lists
-- [ ] Train, vehicle, route, station and stop pages
-- [ ] Network and disruptions
-- [ ] Agent Inspector, Docs, Landing
-- [ ] Old palette names removed
+- [x] Shell and navigation
+- [x] Both map explorers, panels and lists
+- [x] Train, vehicle, route, station and stop pages
+- [x] Network and disruptions
+- [x] Agent Inspector, Docs, Landing
+- [x] Old palette names removed
 
 **Stage 5: map and charts**
-- [ ] Basemap, sprites and layers in both themes
-- [ ] Route casing; attribution checked
-- [ ] Progress charts checked
+- [x] Basemap, sprites and layers in both themes
+- [x] Route casing; attribution checked
+- [x] Progress charts checked
 
 **Stages 6 and 7**
-- [ ] Showcase, absent from the production build
-- [ ] Full test run, axe and keyboard pass
-- [ ] "After" screenshots
-- [ ] `DESIGN_SYSTEM.md`, README updates, pull request description
+- [x] Showcase, absent from the production build
+- [x] Full test run, axe and automated keyboard checks
+- [ ] Manual screen reader, Safari and Firefox pass (not done)
+- [x] "After" screenshots
+- [x] `DESIGN_SYSTEM.md`, README updates, pull request description
 
 Nothing is deployed or merged as part of this work.
+
+## 12. Results
+
+| Check | Baseline (`main`) | After |
+| --- | --- | --- |
+| Typecheck, ESLint, production build | Pass | Pass |
+| Vitest, unit and integration | 216 passed, 5 skipped | 216 passed, 5 skipped |
+| Playwright | 40 passed | 85 passed: the 40 existing and 45 new |
+| `worker/`, `shared/`, `tests/` | | No changes |
+
+The 5 skipped tests are opt-in benchmarks and were skipped before too.
+
+### Accessibility
+
+| Check | Result |
+| --- | --- |
+| axe, WCAG 2.2 A and AA rules, 15 pages plus open panels, both themes | No violations |
+| Focus indicator on the first 40 Tab stops of 4 pages, both themes | Visible on all |
+| Theme selector by keyboard; focus returns when it closes | Pass |
+| Reduced motion | No looping animation left running |
+| Mobile: no horizontal overflow on content pages | Pass |
+| Screen readers, Safari, Firefox | **Not tested** |
+
+axe finds only part of what WCAG asks, so this is not a conformance claim. Text over the map canvas cannot be checked automatically.
+
+Two existing faults were found and fixed: focus rings were missing on most controls, and some scrolling areas could not be reached by keyboard.
+
+### Differences from the plan
+
+- **Warning** is `#9C4A00` in light mode, not `#9A3412`, which looked too close to the cancelled red. Contrast is 6.1:1 on white and 5.5:1 on muted.
+- **On time** is green in badges. The plan kept it neutral, but the approval asked for its own status colour. On the map it stays black or white.
+- **Soft shadows are switched off in the theme**, so components added later are flat as well.
+- **Code panels** use a grey surface in dark mode. Inverting them gave a large white block.
+
+### Remaining fixed colours
+
+All old palette names are gone from `src/`. The exceptions and their reasons are listed in `DESIGN_SYSTEM.md`.
+
+### Screenshots
+
+`docs/screenshots/before` (light) and `docs/screenshots/after` (light and dark), desktop and mobile, from the same fixtures. There is no dark "before" because the old design had no dark mode.

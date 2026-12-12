@@ -51,7 +51,8 @@ try {
     if (i > 60) throw new Error('preview server did not start')
     await new Promise((r) => setTimeout(r, 500))
   }
-  const browser = await chromium.launch()
+  // Real GPU on macOS: the software renderer leaves a hole in the map canvas behind an opaque panel.
+  const browser = await chromium.launch(process.platform === 'darwin' ? { channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu'] } : {})
   for (const theme of themes.split(','))
     for (const [device, use] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['mobile', devices['Pixel 7']]]) {
       const dir = `${out}/${theme}/${device}`

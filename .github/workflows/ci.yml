@@ -22,6 +22,8 @@ jobs:
       - run: pnpm build
       - name: Production bundle must not point at the fixture server
         run: "! grep -rl '127.0.0.1:4599' dist"
+      - name: Production bundle must not contain the design-system showcase
+        run: "! grep -rl 'showcase-page\\|/design-system' dist/client/assets"
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - if: failure()

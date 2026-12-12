@@ -90,7 +90,7 @@ export function DocsPage() {
               {Object.entries(spec.data.paths).map(([p, op]) => (
                 <li key={p} className="border-b border-border-subtle py-2">
                   <p className="font-mono text-xs">
-                    <Badge className="mr-2 h-4 px-1">GET</Badge>
+                    <Badge variant="outline" className="mr-2 h-4 px-1">GET</Badge>
                     {p}
                   </p>
                   <p className="mt-1 text-sm">{op.get?.summary}</p>

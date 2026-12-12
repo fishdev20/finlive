@@ -20,7 +20,9 @@ Agents never get redirected to a separate URL. Every negotiated response sends `
 
 Content negotiation selects a representation. It does not identify whether the requester is a person or an AI: a browser can ask for Markdown and an agent can ask for HTML.
 
-> Screenshots: _add `docs/screenshots/{landing,map,agent}.png`_
+![Live trains in the dark theme](docs/screenshots/after/dark/desktop/trains-selected.jpg)
+
+More screenshots, light and dark, desktop and mobile: `docs/screenshots/after`.
 
 ## Architecture
 
@@ -65,7 +67,7 @@ Cloudflare Worker (Hono)  ── static assets (Vite build, SPA fallback)
 - **Frontend stack:**
   - React 19, TanStack Router and Query, Zustand
   - MapLibre GL with the OpenFreeMap Positron basemap
-  - Tailwind v4 with "Tactical Print" tokens in `src/global.css`
+  - Tailwind v4 and shadcn/ui (Base UI) with semantic tokens in `src/global.css`, light and dark; see `DESIGN_SYSTEM.md`
   - Motion, used with `reducedMotion="user"`
 
 ## Data sources
@@ -157,6 +159,7 @@ pnpm install
 pnpm dev            # Vite + Worker (workerd) on http://localhost:5173, live Digitraffic data
 pnpm build          # typecheck + production build
 pnpm preview        # build and serve the production bundle locally
+                    # component showcase: pnpm dev, then /design-system (not in production builds)
 ```
 
 ### Environment variables (`wrangler.jsonc` → `vars`)
@@ -206,9 +209,12 @@ pnpm exec playwright install chromium   # first run only
 - **Fixture server:** `scripts/fixture-server.mjs` shifts the snapshot's timestamps so the data looks current. It shifts the HSL protobuf by the same whole-second delta as the Digitraffic JSON, so cross-provider matching still works.
 - **No live services in e2e:** the basemap is mocked, so e2e tests never reach Digitraffic or OpenFreeMap.
 
+- **Accessibility:** `e2e/a11y.spec.ts` runs axe (WCAG A and AA rules) on every page in both themes. It finds only part of what WCAG asks.
+- **Screenshots:** `node scripts/screenshots.mjs <dir> light,dark`, after an e2e build.
+
 `test:e2e` writes an e2e build into `dist/`, with the fixture URL baked in. Run `pnpm build` again before you deploy.
 
-CI: `.github/workflows/ci.yml` runs check, build, the bundle check and e2e. It has no deploy step. It has not run yet, because the project is not a git repository.
+CI: `.github/workflows/ci.yml` runs check, build, the bundle check and e2e. It has no deploy step. It has not run yet, because the repository has no remote.
 
 **Observability.** Each request writes one JSON log line, which Workers Logs captures. The line holds `requestId` (from `cf-ray`, also returned as `X-Request-Id`), method, path, status, representation, duration, cache events (hit, miss, coalesced, stale, error) and upstream attempts (path, status, ms, error). It uses no external monitoring service.
 

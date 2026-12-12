@@ -101,7 +101,7 @@ function Board({ entries, kind }: { entries: BoardEntry[]; kind: 'arrival' | 'de
             <TableCell className="tabular-nums text-muted-foreground max-sm:hidden">{e.estimatedAt ? `~${formatTime(e.estimatedAt)}` : '—'}</TableCell>
             <TableCell>
               <Link to="/transport/trains/$date/$number" params={{ date: e.departureDate, number: String(e.trainNumber) }} className="hover:underline">
-                {e.commuterLine ? <Badge className="mr-1 h-4 px-1">{e.commuterLine}</Badge> : null}
+                {e.commuterLine ? <Badge variant="outline" className="mr-1 h-4 px-1">{e.commuterLine}</Badge> : null}
                 {trainLabel(e.trainType, e.trainNumber)}
               </Link>
             </TableCell>
