@@ -248,7 +248,7 @@ Nothing is deployed or merged as part of this work.
 | --- | --- | --- |
 | Typecheck, ESLint, production build | Pass | Pass |
 | Vitest, unit and integration | 216 passed, 5 skipped | 216 passed, 5 skipped |
-| Playwright | 40 passed | 92 passed: the 40 existing and 52 new |
+| Playwright | 40 passed | 93 passed: the 40 existing and 53 new |
 | `worker/`, `shared/`, `tests/` | | No changes |
 
 The 5 skipped tests are opt-in benchmarks and were skipped before too.

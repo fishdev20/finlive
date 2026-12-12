@@ -31,6 +31,7 @@ import { ThemeOptions } from '@/components/theme-selector'
 import { readMapColors } from '@/features/map/map-style'
 import { RouteKey } from '@/features/map/route-key'
 import { SPRITE_MODES, marker, type SpriteMode } from '@/features/map/transit-sprites'
+import { AlertList } from '@/features/transport/disruptions-page'
 import { IdentityBadge, ModeGlyph, Warnings } from '@/features/transport/common'
 
 const COLORS: Array<[string, string[]]> = [
@@ -47,6 +48,24 @@ const COLORS: Array<[string, string[]]> = [
 const VARIANTS = ['signal', 'default', 'outline', 'inverse', 'secondary', 'ghost', 'destructive', 'link'] as const
 const STATUSES: OperationalStatus[] = ['on_time', 'delayed', 'cancelled', 'unknown']
 const ICONS = { ArrowRight, Bus, Check, Copy, Crosshair, MapIcon, Pause, RefreshCw, Search, TrainFront, TriangleAlert, X }
+
+const NOTICES = (['severe', 'warning', 'info', 'unknown', 'info'] as const).map((severity, i) => ({
+  id: `notice-${i}`,
+  provider: 'hsl' as const,
+  severity,
+  cause: null,
+  effect: 'DETOUR',
+  header: 'Example service notice',
+  description: 'The band shows the severity with a colour, an icon and a word.',
+  language: 'en',
+  url: null,
+  activeFrom: '2026-12-12T08:00:00Z',
+  activeUntil: '2026-12-13T08:00:00Z',
+  active: i < 4,
+  routes: [],
+  stops: [],
+  modes: ['tram' as const],
+}))
 
 const freshness = (stale: boolean): Freshness => {
   const at = new Date().toISOString()
@@ -384,6 +403,9 @@ export function ShowcasePage() {
           <FreshnessIndicator freshness={undefined} error />
           <PixelLoader label="Loading trains" />
           <div className="grid gap-4 md:grid-cols-2">
+            <div className="col-span-full">
+              <AlertList alerts={NOTICES} className="mt-0 lg:grid-cols-2" />
+            </div>
             <Alert>
               <TriangleAlert />
               <AlertTitle>Alert</AlertTitle>

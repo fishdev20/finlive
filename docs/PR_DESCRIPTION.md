@@ -9,7 +9,7 @@ Replaces the Tactical Print look with an industrial one: black and white structu
 - **Dark mode:** light, dark or system (default), chosen in the header or the mobile menu. It covers the map, markers and landing illustration, and does not flash on load.
 - **Buttons:** yellow, white and black versions, each with an optional solid shadow, and bold sans labels. The main action is yellow in light mode and black with yellow in dark mode.
 - **Back link:** on train, station, vehicle, stop and route pages. It returns to the previous page with its filters, or to the parent list when the page was opened directly.
-- **Polish:** shared left edge, one page title size, one delay format, plainer landing text, alerts in two columns, and empty departure columns left out. The data source table on the Network page now fits, with four columns that used to be off screen.
+- **Polish:** shared left edge, one page title size, one delay format, plainer landing text, alerts in two columns with a colour, icon and word for each severity, and empty departure columns left out. The data source table on the Network page now fits, with four columns that used to be off screen.
 - **Map:** same basemap, recoloured in place. Route lines have a black casing so yellow reads on white.
 - **Showcase:** `/design-system`, in development and e2e builds only. CI checks that production does not contain it.
 
@@ -30,7 +30,7 @@ Replaces the Tactical Print look with an industrial one: black and white structu
 | --- | --- | --- |
 | Typecheck, lint, production build | Pass | Pass |
 | Unit and integration | 216 passed, 5 skipped | 216 passed, 5 skipped |
-| Playwright | 40 passed | 92 passed (40 existing, 52 new) |
+| Playwright | 40 passed | 93 passed (40 existing, 53 new) |
 
 New tests cover the back link, theme choice and persistence, no flash, map recolouring, visible focus, reduced motion, and axe WCAG A/AA rules on every page in both themes.
 

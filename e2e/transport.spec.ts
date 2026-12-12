@@ -122,6 +122,13 @@ test.describe('transport pages', () => {
     await expect(page.getByText('Ended maintenance')).toBeVisible()
   })
 
+  test('disruptions name their severity and list the most serious first', async ({ page }) => {
+    await page.goto('/disruptions')
+    const notices = page.locator('#main li').filter({ has: page.getByRole('heading', { level: 3 }) })
+    await expect(notices.first()).toContainText('Warning')
+    await expect(notices.last()).toContainText('Info')
+  })
+
   test('routes list filters by mode', async ({ page }) => {
     await page.goto('/routes')
     await page.getByRole('group', { name: 'Mode' }).getByRole('button', { name: /Metro/ }).click()
