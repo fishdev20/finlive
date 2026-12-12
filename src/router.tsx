@@ -35,7 +35,7 @@ const transportSearch = z.object({
 const rootRoute = createRootRoute({
   component: () => (
     <div className="flex min-h-svh flex-col">
-      <a href="#main" className="sr-only z-50 bg-signal px-3 py-2 font-mono text-xs focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
+      <a href="#main" className="sr-only z-50 border border-primary-foreground bg-primary px-3 py-2 text-primary-foreground font-mono text-xs focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to content
       </a>
       <SiteHeader />
@@ -85,6 +85,12 @@ const routeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/routes
 const stopRoute = createRoute({ getParentRoute: () => rootRoute, path: '/stops/$id', component: StopPage })
 const disruptionsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/disruptions', component: DisruptionsPage })
 
+// Development only: left out of production builds. The e2e build sets the flag so the page can be tested.
+const showcaseRoutes =
+  import.meta.env.DEV || import.meta.env.VITE_SHOWCASE === '1'
+    ? [createRoute({ getParentRoute: () => rootRoute, path: '/design-system', component: lazyRouteComponent(() => import('@/features/showcase/showcase-page'), 'ShowcasePage') })]
+    : []
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   trainsRoute,
@@ -100,6 +106,7 @@ const routeTree = rootRoute.addChildren([
   routeRoute,
   stopRoute,
   disruptionsRoute,
+  ...showcaseRoutes,
 ])
 
 export const router = createRouter({

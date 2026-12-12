@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: [
     { command: 'node scripts/fixture-server.mjs 4599', url: 'http://127.0.0.1:4599/api/v1/metadata/stations', reuseExistingServer: false },
     {
-      command: `CLOUDFLARE_ENV=e2e pnpm exec vite build && pnpm exec vite preview --port ${PORT} --strictPort --bypass-lock`,
+      command: `VITE_SHOWCASE=1 CLOUDFLARE_ENV=e2e pnpm exec vite build && pnpm exec vite preview --port ${PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${PORT}/api/health`,
       timeout: 180_000,
       reuseExistingServer: false,

@@ -1,6 +1,6 @@
 /**
  * Screenshots of every page on desktop and mobile, from the deterministic fixtures.
- * Needs an e2e build in dist/ (CLOUDFLARE_ENV=e2e pnpm exec vite build). The basemap is the real one.
+ * Needs an e2e build in dist/ (VITE_SHOWCASE=1 CLOUDFLARE_ENV=e2e pnpm exec vite build). The basemap is the real one.
  *
  *   node scripts/screenshots.mjs docs/screenshots/before light
  *   node scripts/screenshots.mjs docs/screenshots/after light,dark [page,page]
@@ -36,6 +36,8 @@ const PAGES = [
   { name: 'disruptions', path: '/disruptions', full: true },
   { name: 'agent', path: '/agent', full: true },
   { name: 'docs', path: '/docs', full: true },
+  // Only in builds with VITE_SHOWCASE=1.
+  ...(process.env.VITE_SHOWCASE === '1' ? [{ name: 'design-system', path: '/design-system', full: true }] : []),
 ].filter((p) => !only || only.split(',').includes(p.name))
 
 const children = [
@@ -62,7 +64,13 @@ try {
         await page.waitForLoadState('networkidle').catch(() => {})
         await p.act?.(page)
         await page.waitForTimeout(1200)
-        await page.screenshot({ path: `${dir}/${p.name}.jpg`, type: 'jpeg', quality: 82, fullPage: !!p.full })
+        if (p.full) {
+          // Not fullPage: that resizes the page during the shot, and embedded maps are caught before they redraw.
+          const height = await page.evaluate(() => document.documentElement.scrollHeight)
+          await page.setViewportSize({ width: page.viewportSize().width, height })
+          await page.waitForTimeout(1000)
+        }
+        await page.screenshot({ path: `${dir}/${p.name}.jpg`, type: 'jpeg', quality: 82 })
         await page.close()
         console.log(`${theme}/${device}/${p.name}`)
       }
