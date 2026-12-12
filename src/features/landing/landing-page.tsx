@@ -20,8 +20,8 @@ export function LandingPage() {
   return (
     <>
       {/* Hero: Swiss grid, headline left, figure right */}
-      <section className="grid border-b border-ink lg:grid-cols-12">
-        <div className="flex flex-col justify-between gap-10 p-4 pt-10 sm:p-8 lg:col-span-7 lg:border-r lg:border-ink">
+      <section className="grid border-b border-border lg:grid-cols-12">
+        <div className="flex flex-col justify-between gap-10 p-4 pt-10 sm:p-8 lg:col-span-7 lg:border-r lg:border-border">
           <div className="flex items-center justify-between font-mono text-meta uppercase tracking-wider">
             <span>Finnish rail network · live</span>
             <span className="text-muted-foreground">60.17°N 24.94°E</span>
@@ -40,8 +40,8 @@ export function LandingPage() {
               the same URL, chosen by the <code className="font-mono text-sm">Accept</code> header.
             </p>
           </motion.div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/transport/trains" className={buttonVariants({ size: 'lg' })}>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/transport/trains" className={buttonVariants({ size: 'lg', variant: 'signal' })}>
               Explore network <ArrowRight />
             </Link>
             <Link to="/agent" className={buttonVariants({ size: 'lg', variant: 'outline' })}>
@@ -50,19 +50,19 @@ export function LandingPage() {
           </div>
         </div>
         <div className="flex flex-col lg:col-span-5">
-          <DitherRail className="aspect-[16/10] border-0 border-t border-ink lg:aspect-auto lg:flex-1 lg:border-t-0" />
+          <DitherRail className="aspect-[16/10] border-0 border-t border-border lg:aspect-auto lg:flex-1 lg:border-t-0" />
         </div>
       </section>
 
       {/* Live statistics */}
-      <section aria-labelledby="live-stats" className="border-b border-ink">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink px-4 py-2 sm:px-8">
-          <h2 id="live-stats" className="label text-ink">
+      <section aria-labelledby="live-stats" className="border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 sm:px-8">
+          <h2 id="live-stats" className="label text-foreground">
             <span className="text-muted-foreground">01</span> Network now
           </h2>
           <FreshnessIndicator freshness={network.data?.freshness} error={network.isError} />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2n)]:border-r-0 max-md:[&>*]:border-b max-md:[&>*:last-child]:col-span-2 max-md:[&>*:last-child]:border-b-0">
+        <div className="grid grid-cols-2 md:grid-cols-5 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2n)]:border-r-0 max-md:[&>*]:border-b max-md:[&>*:last-child]:col-span-2 max-md:[&>*:last-child]:border-b-0">
           <Stat label="Trains moving" value={value(n?.activeVehicles)} pixel loading={network.isPending} />
           <Stat label="On time" value={value(n?.onTime)} pixel loading={network.isPending} hint="< 3 min late" />
           <Stat label="Delayed" value={value(n?.delayed)} pixel accent loading={network.isPending} hint="≥ 3 min late" />
@@ -75,18 +75,18 @@ export function LandingPage() {
             hint="known delays only"
           />
         </div>
-        {unavailable && <p className="border-t border-ink px-4 py-3 font-mono text-xs sm:px-8">Live statistics are unavailable right now: {network.error.message}</p>}
+        {unavailable && <p className="border-t border-border px-4 py-3 font-mono text-xs sm:px-8">Live statistics are unavailable right now: {network.error.message}</p>}
       </section>
 
       {/* Two interfaces */}
-      <section className="grid border-b border-ink md:grid-cols-2">
-        <div className="flex flex-col gap-4 p-4 sm:p-8 md:border-r md:border-ink">
+      <section className="grid border-b border-border md:grid-cols-2">
+        <div className="flex flex-col gap-4 p-4 sm:p-8 md:border-r md:border-border">
           <SectionLabel index="02">For people</SectionLabel>
           <h3 className="font-pixel text-3xl">Map-first explorer</h3>
           <p className="max-w-prose text-sm">
-            Train positions, delays and timetables on a paper-and-ink map. Filter by type, speed and delay. Drill into any train or station.
+            Train positions, delays and timetables on a black-and-white map. Filter by type, speed and delay. Drill into any train or station.
           </p>
-          <pre className="overflow-x-auto border border-ink bg-surface p-3 font-mono text-xs">{'GET /transport/trains\nAccept: text/html\n\n→ 200 text/html  (interactive app)'}</pre>
+          <pre tabIndex={0} className="overflow-x-auto border border-border bg-muted p-3 font-mono text-xs">{'GET /transport/trains\nAccept: text/html\n\n→ 200 text/html  (interactive app)'}</pre>
           <Link to="/transport/trains" className={cn(buttonVariants({ variant: 'link' }), 'self-start')}>
             Open the live map
           </Link>
@@ -97,7 +97,7 @@ export function LandingPage() {
           <p className="max-w-prose text-sm">
             Markdown and JSON renderers are written for models, not scraped from the page: compact tables, explicit units, freshness and source on every response.
           </p>
-          <pre className="overflow-x-auto border border-ink bg-ink p-3 font-mono text-xs text-paper">
+          <pre tabIndex={0} className="overflow-x-auto border border-border bg-foreground p-3 font-mono text-xs text-background dark:bg-muted dark:text-foreground">
             {'curl -H "Accept: text/markdown" \\\n  '}
             {typeof window === 'undefined' ? '' : window.location.origin}
             {'/transport/trains\n\n→ 200 text/markdown · Vary: Accept'}
@@ -129,9 +129,9 @@ export function LandingPage() {
           <div>
             <dt className="label">Discovery</dt>
             <dd>
-              <a className="underline underline-offset-2 hover:text-signal-ink" href="/llms.txt">/llms.txt</a> ·{' '}
-              <a className="underline underline-offset-2 hover:text-signal-ink" href="/openapi.json">/openapi.json</a> ·{' '}
-              <Link className="underline underline-offset-2 hover:text-signal-ink" to="/docs">/docs</Link>
+              <a className="underline underline-offset-2 hover:bg-primary hover:text-primary-foreground" href="/llms.txt">/llms.txt</a> ·{' '}
+              <a className="underline underline-offset-2 hover:bg-primary hover:text-primary-foreground" href="/openapi.json">/openapi.json</a> ·{' '}
+              <Link className="underline underline-offset-2 hover:bg-primary hover:text-primary-foreground" to="/docs">/docs</Link>
             </dd>
           </div>
         </dl>

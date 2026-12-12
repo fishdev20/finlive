@@ -56,8 +56,8 @@ export function TrainPage() {
 
   return (
     <>
-      <div className="grid border-b border-ink lg:grid-cols-12">
-        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-8 lg:border-r lg:border-ink">
+      <div className="grid border-b border-border lg:grid-cols-12">
+        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-8 lg:border-r lg:border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label">
               {t.trainCategory ?? 'Train'} · {t.operator?.toUpperCase() ?? '—'} · {date}
@@ -67,7 +67,7 @@ export function TrainPage() {
           <h1 className="font-pixel text-6xl leading-none sm:text-7xl">{trainLabel(t.trainType, t.trainNumber)}</h1>
           <p className="font-mono text-sm">
             {stationName(t.origin)} <span className="text-muted-foreground">→</span> {stationName(t.destination)}
-            {t.commuterLine && <Badge variant="outline" className="ml-2 border-ink">Line {t.commuterLine}</Badge>}
+            {t.commuterLine && <Badge variant="outline" className="ml-2 border-border">Line {t.commuterLine}</Badge>}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={t.status} />
@@ -75,7 +75,7 @@ export function TrainPage() {
             <span className="font-mono text-meta text-muted-foreground">{t.id}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={track} disabled={!p}>
+            <Button variant="signal" onClick={track} disabled={!p}>
               <Crosshair /> Track on map
             </Button>
             <CopyJson path={`/api/trains/${date}/${number}`} />
@@ -86,16 +86,16 @@ export function TrainPage() {
         </header>
         <div className="min-h-[220px] lg:col-span-4">
           {p ? (
-            <RailMap className="h-full min-h-[220px] max-lg:border-t max-lg:border-ink" point={p} interactive={false} initialZoom={8} />
+            <RailMap className="h-full min-h-[220px] max-lg:border-t max-lg:border-border" point={p} interactive={false} initialZoom={8} />
           ) : (
-            <div className="flex h-full min-h-[220px] items-center justify-center bg-dither p-6 max-lg:border-t max-lg:border-ink">
-              <p className="border border-ink bg-paper px-3 py-2 font-mono text-xs">No current position reported</p>
+            <div className="flex h-full min-h-[220px] items-center justify-center bg-dither p-6 max-lg:border-t max-lg:border-border">
+              <p className="border border-border bg-background px-3 py-2 font-mono text-xs">No current position reported</p>
             </div>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 border-b border-ink md:grid-cols-4 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2)]:border-r-0 max-md:[&>*:nth-child(-n+2)]:border-b">
+      <div className="grid grid-cols-2 border-b border-border md:grid-cols-4 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2)]:border-r-0 max-md:[&>*:nth-child(-n+2)]:border-b">
         <Stat label="Current speed" value={p?.speedKmh ?? '—'} hint={p ? 'km/h' : 'no position'} pixel />
         <Stat label="Delay" value={t.delaySeconds === null ? '—' : formatDelay(t.delaySeconds)} hint="at last reported point" pixel accent={t.status === 'delayed'} />
         <Stat label="Next stop" value={stationName(t.nextStation)} hint={t.nextStation?.code} />
@@ -145,9 +145,9 @@ function Timetable({ events }: { events: TimetableEvent[] }) {
           const passed = i <= passedIdx
           const next = i === passedIdx + 1
           return (
-            <TableRow key={`${r.station.code}-${i}`} data-state={next ? 'selected' : undefined} className={cn(passed && 'text-muted-foreground', next && 'bg-surface text-ink')}>
-              <TableHead scope="row" className={cn('h-auto py-1.5 font-mono text-xs normal-case', passed ? 'text-muted-foreground' : 'text-ink')}>
-                {next && <span className="mr-1 text-signal-ink" aria-label="next">▶</span>}
+            <TableRow key={`${r.station.code}-${i}`} data-state={next ? 'selected' : undefined} className={cn(passed && 'text-muted-foreground', next && 'text-foreground')}>
+              <TableHead scope="row" className={cn('h-auto py-1.5 font-mono text-xs normal-case', passed ? 'text-muted-foreground' : 'text-foreground')}>
+                {next && <span className="mr-1" aria-label="next">▶</span>}
                 <Link to="/stations/$code" params={{ code: r.station.code }} className="hover:underline">
                   {stationName(r.station)}
                 </Link>{' '}
@@ -163,7 +163,7 @@ function Timetable({ events }: { events: TimetableEvent[] }) {
               <TableCell className="tabular-nums">
                 <ActualOrEstimate e={r.departure} />
               </TableCell>
-              <TableCell className={cn('tabular-nums', (last.delaySeconds ?? 0) >= 180 && 'text-signal-ink')}>
+              <TableCell className={cn('tabular-nums', (last.delaySeconds ?? 0) >= 180 && 'text-status-delayed')}>
                 {last.delaySeconds === null ? '—' : formatDelay(last.delaySeconds)}
               </TableCell>
             </TableRow>

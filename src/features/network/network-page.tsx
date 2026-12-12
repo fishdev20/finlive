@@ -15,7 +15,7 @@ import { useNow } from '@/lib/use-now'
 type SortKey = 'number' | 'speed' | 'delay'
 
 /** A row's first cell: a row header, set like a body cell. */
-const ROW_HEAD = 'h-auto py-1.5 font-mono text-xs normal-case text-ink'
+const ROW_HEAD = 'h-auto py-1.5 font-mono text-xs normal-case text-foreground'
 
 export function NetworkPage() {
   const network = useQuery(queries.network())
@@ -26,7 +26,7 @@ export function NetworkPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink p-4 sm:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border p-4 sm:p-8">
         <div>
           <p className="label">Finnish transport network · current snapshot</p>
           <h1 className="mt-2 font-pixel text-5xl leading-none sm:text-6xl">Network</h1>
@@ -39,9 +39,9 @@ export function NetworkPage() {
 
       <AllModes transit={n?.transit} loading={network.isPending} />
 
-      <p className="label border-b border-ink px-4 py-2 sm:px-8">Railway · Digitraffic</p>
+      <p className="label border-b border-border px-4 py-2 sm:px-8">Railway · Digitraffic</p>
 
-      <div className="grid grid-cols-2 border-b border-ink md:grid-cols-5 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
+      <div className="grid grid-cols-2 border-b border-border md:grid-cols-5 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
         <Stat label="Active trains" value={n?.activeVehicles} pixel loading={network.isPending} hint="with a current position" />
         <Stat label="On time" value={n?.onTime} pixel loading={network.isPending} hint={n && n.activeVehicles ? `${Math.round((n.onTime / n.activeVehicles) * 100)}% of active` : ' '} />
         <Stat label="Delayed" value={n?.delayed} pixel accent loading={network.isPending} hint="≥ 3 min behind schedule" />
@@ -54,7 +54,7 @@ export function NetworkPage() {
           hint="trains with known delay, early = 0"
         />
       </div>
-      <div className="grid grid-cols-2 border-b border-ink font-mono text-xs md:grid-cols-4 [&>*]:border-ink [&>*]:px-4 [&>*]:py-2 [&>*:not(:last-child)]:border-r">
+      <div className="grid grid-cols-2 border-b border-border font-mono text-xs md:grid-cols-4 [&>*]:border-border [&>*]:px-4 [&>*]:py-2 [&>*:not(:last-child)]:border-r">
         <p>Cancelled (active): <span className="tabular-nums">{n?.cancelledActive ?? '—'}</span></p>
         <p>Cancelled today: <span className="tabular-nums">{n?.cancelledScheduled ?? '—'}</span></p>
         <p>Running now: <span className="tabular-nums">{n?.runningScheduled ?? '—'}</span></p>
@@ -146,7 +146,7 @@ function MiniList({ vehicles, metric, accent }: { vehicles?: Vehicle[]; metric: 
   return (
     <ol className="mt-3 font-mono text-xs">
       {vehicles.map((v, i) => (
-        <li key={v.id} className="grid grid-cols-[1.5rem_4.5rem_1fr_auto] items-baseline gap-2 border-b border-muted-ink/30 py-1.5">
+        <li key={v.id} className="grid grid-cols-[1.5rem_4.5rem_1fr_auto] items-baseline gap-2 border-b border-border-subtle py-1.5">
           <span className="text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
           <Link to="/transport/trains/$date/$number" params={{ date: v.departureDate!, number: v.vehicleNumber }} className="hover:underline">
             {trainLabel(v.trainType, v.vehicleNumber)}
@@ -154,7 +154,7 @@ function MiniList({ vehicles, metric, accent }: { vehicles?: Vehicle[]; metric: 
           <span className="truncate text-muted-foreground">
             {v.origin?.code ?? '?'} → {v.destination?.code ?? '?'}
           </span>
-          <span className={cn('tabular-nums', accent && 'text-signal-ink')}>{metric(v)}</span>
+          <span className={cn('tabular-nums', accent && 'text-status-delayed')}>{metric(v)}</span>
         </li>
       ))}
     </ol>
@@ -173,7 +173,7 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
       <Button
         variant="ghost"
         size="xs"
-        className="-ml-2 text-caption text-muted-foreground hover:text-ink"
+        className="-ml-2 text-caption text-muted-foreground hover:text-foreground"
         onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : key === 'number' ? 1 : -1 }))}
       >
         {label} {sort.key === key ? (sort.dir === 1 ? '↑' : '↓') : ''}
@@ -209,7 +209,7 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
               </TableCell>
               <TableCell>{stationName(v.nextStation)}</TableCell>
               <TableCell className="tabular-nums">{v.speedKmh ?? '—'}</TableCell>
-              <TableCell className={cn('tabular-nums', v.status === 'delayed' && 'text-signal-ink')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}</TableCell>
+              <TableCell className={cn('tabular-nums', v.status === 'delayed' && 'text-status-delayed')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}</TableCell>
               <TableCell>
                 <StatusBadge status={v.status} />
               </TableCell>
@@ -232,11 +232,11 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
 
 /** Multimodal figures: every provider, a commuter train seen by both counted once. */
 function AllModes({ transit: t, loading }: { transit: TransitNetworkSummary | null | undefined; loading: boolean }) {
-  if (!loading && !t) return <p className="border-b border-ink px-4 py-3 font-mono text-xs sm:px-8">Multimodal summary unavailable.</p>
+  if (!loading && !t) return <p className="border-b border-border px-4 py-3 font-mono text-xs sm:px-8">Multimodal summary unavailable.</p>
   const max = Math.max(1, ...(t?.byMode.map((m) => m.count) ?? [1]))
   return (
-    <section aria-label="All modes" className="border-b border-ink">
-      <div className="grid grid-cols-2 border-b border-ink md:grid-cols-4 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
+    <section aria-label="All modes" className="border-b border-border">
+      <div className="grid grid-cols-2 border-b border-border md:grid-cols-4 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
         <Stat label="Vehicles, all modes" value={t?.vehicles} pixel loading={loading} hint="with or without position" />
         <Stat label="Delay known" value={t?.delay.known} pixel loading={loading} hint={t ? `${t.delay.delayed} delayed · ${t.delay.unknown} unknown` : ' '} />
         <Stat label="Merged trains" value={t?.identity.merged} pixel loading={loading} hint={t ? `${t.identity.ambiguous + t.identity.conflict} not merged (ambiguous or conflicting)` : ' '} />

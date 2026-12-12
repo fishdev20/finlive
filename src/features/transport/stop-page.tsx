@@ -40,8 +40,8 @@ export function StopPage() {
   const s = doc.summary
   return (
     <>
-      <div className="grid border-b border-ink lg:grid-cols-12">
-        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-7 lg:border-r lg:border-ink">
+      <div className="grid border-b border-border lg:grid-cols-12">
+        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-7 lg:border-r lg:border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label flex flex-wrap items-center gap-2">
               Stop {stop.code ? `· ${stop.code}` : ''} ·{' '}
@@ -70,7 +70,7 @@ export function StopPage() {
           </div>
         </header>
         <TransitMap
-          className="min-h-[260px] lg:col-span-5 max-lg:border-t max-lg:border-ink"
+          className="min-h-[260px] lg:col-span-5 max-lg:border-t max-lg:border-border"
           vehicles={nearby.data?.data}
           point={stop}
           initialZoom={14}
@@ -78,7 +78,7 @@ export function StopPage() {
           label={`Map around ${stop.name}`}
         />
       </div>
-      <div className="grid grid-cols-3 border-b border-ink [&>*:not(:last-child)]:border-r [&>*]:border-ink">
+      <div className="grid grid-cols-3 border-b border-border [&>*:not(:last-child)]:border-r [&>*]:border-border">
         <Stat label="Departures" value={s.departures ?? '—'} pixel hint="next, listed" />
         <Stat label="With realtime" value={s.realtime ?? '—'} pixel />
         <Stat label="Delay known" value={s.delayKnown ?? '—'} pixel hint={s.departuresSource === 'hsl-trip-updates' ? 'no timetable without Digitransit' : undefined} />
@@ -99,7 +99,7 @@ export function StopPage() {
               </SectionLabel>
               <p className="mt-3 flex flex-wrap gap-2 font-mono text-xs">
                 {stop.routes.map((r) => (
-                  <Link key={r} to="/routes/$id" params={{ id: r }} className="border border-ink px-1.5 py-0.5 hover:bg-ink hover:text-paper">
+                  <Link key={r} to="/routes/$id" params={{ id: r }} className="border border-border px-1.5 py-0.5 hover:bg-foreground hover:text-background">
                     {r.replace(/^hsl:/, '')}
                   </Link>
                 ))}
@@ -143,7 +143,7 @@ function DepartureTable({ departures }: { departures: Departure[] }) {
               </span>
             </TableCell>
             <TableCell className="max-sm:whitespace-normal">{d.headsign ?? '—'}</TableCell>
-            <TableCell className={cn('tabular-nums', (d.delaySeconds ?? 0) >= 180 && 'text-signal-ink')}>
+            <TableCell className={cn('tabular-nums', (d.delaySeconds ?? 0) >= 180 && 'text-status-delayed')}>
               {d.cancelled ? 'Cancelled' : d.delaySeconds === null ? '—' : formatDelay(d.delaySeconds)}
             </TableCell>
           </TableRow>

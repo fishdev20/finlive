@@ -44,8 +44,8 @@ export function VehiclePage() {
   const point = v.latitude !== null && v.longitude !== null ? { latitude: v.latitude, longitude: v.longitude } : null
   return (
     <>
-      <div className="grid border-b border-ink lg:grid-cols-12">
-        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-7 lg:border-r lg:border-ink">
+      <div className="grid border-b border-border lg:grid-cols-12">
+        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-7 lg:border-r lg:border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label flex items-center gap-2">
               <ModeTag mode={v.mode} /> · {v.providers.map((p) => PROVIDER_LABEL[p.provider]).join(' + ')}
@@ -84,12 +84,12 @@ export function VehiclePage() {
           </div>
         </header>
         {point ? (
-          <TransitMap className="min-h-[260px] lg:col-span-5 max-lg:border-t max-lg:border-ink" vehicles={[v]} selectedId={v.id} point={null} initialCenter={[point.longitude, point.latitude]} initialZoom={13} interactive={false} label={`Position of ${v.label}`} />
+          <TransitMap className="min-h-[260px] lg:col-span-5 max-lg:border-t max-lg:border-border" vehicles={[v]} selectedId={v.id} point={null} initialCenter={[point.longitude, point.latitude]} initialZoom={13} interactive={false} label={`Position of ${v.label}`} />
         ) : (
-          <div className="grid min-h-[200px] place-items-center bg-surface p-8 font-mono text-xs lg:col-span-5 max-lg:border-t max-lg:border-ink">No valid position reported.</div>
+          <div className="grid min-h-[200px] place-items-center bg-muted p-8 font-mono text-xs lg:col-span-5 max-lg:border-t max-lg:border-border">No valid position reported.</div>
         )}
       </div>
-      <div className="grid grid-cols-2 border-b border-ink sm:grid-cols-4 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-sm:[&>*:nth-child(-n+2)]:border-b">
+      <div className="grid grid-cols-2 border-b border-border sm:grid-cols-4 [&>*]:border-border [&>*:not(:last-child)]:border-r max-sm:[&>*:nth-child(-n+2)]:border-b">
         <Stat label="Speed" value={formatSpeed(v.speedKmh)} pixel hint="km/h; — = not reported" />
         <Stat label="Delay" value={v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)} pixel accent={v.status === 'delayed'} hint={v.delaySeconds === null ? 'not reported by the provider' : 'vs schedule'} />
         <Stat label="Heading" value={compass(v.headingDegrees)} hint={v.headingDegrees === null ? 'not reported' : 'provider bearing'} />

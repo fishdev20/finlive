@@ -37,8 +37,8 @@ export function StationPage() {
   const s = board.data.summary
   return (
     <>
-      <div className="grid border-b border-ink lg:grid-cols-12">
-        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-8 lg:border-r lg:border-ink">
+      <div className="grid border-b border-border lg:grid-cols-12">
+        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-8 lg:border-r lg:border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label">
               Station · {station.code} · {station.kind.replace('_', ' ')}
@@ -55,9 +55,9 @@ export function StationPage() {
             Agent representation
           </Link>
         </header>
-        <RailMap className="min-h-[220px] lg:col-span-4 max-lg:border-t max-lg:border-ink" point={station} interactive={false} initialZoom={11} />
+        <RailMap className="min-h-[220px] lg:col-span-4 max-lg:border-t max-lg:border-border" point={station} interactive={false} initialZoom={11} />
       </div>
-      <div className="grid grid-cols-3 border-b border-ink [&>*:not(:last-child)]:border-r [&>*]:border-ink">
+      <div className="grid grid-cols-3 border-b border-border [&>*:not(:last-child)]:border-r [&>*]:border-border">
         <Stat label="Departures" value={s.departures} pixel hint="upcoming, listed" />
         <Stat label="Arrivals" value={s.arrivals} pixel hint="upcoming, listed" />
         <Stat label="Late departures" value={s.delayedDepartures} pixel accent={s.delayedDepartures > 0} hint="≥ 3 min" />
@@ -107,7 +107,7 @@ function Board({ entries, kind }: { entries: BoardEntry[]; kind: 'arrival' | 'de
             </TableCell>
             <TableCell className="max-sm:whitespace-normal">{stationName(kind === 'arrival' ? e.origin : e.destination)}</TableCell>
             <TableCell>{e.track ?? '—'}</TableCell>
-            <TableCell className={cn('tabular-nums', (e.delaySeconds ?? 0) >= 180 && 'text-signal-ink')}>
+            <TableCell className={cn('tabular-nums', (e.delaySeconds ?? 0) >= 180 && 'text-status-delayed')}>
               {e.cancelled ? 'Cancelled' : e.delaySeconds === null ? '—' : formatDelay(e.delaySeconds)}
             </TableCell>
           </TableRow>

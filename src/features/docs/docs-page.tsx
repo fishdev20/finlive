@@ -17,7 +17,7 @@ export function DocsPage() {
 
   return (
     <>
-      <header className="border-b border-ink p-4 sm:p-8">
+      <header className="border-b border-border p-4 sm:p-8">
         <p className="label">Documentation</p>
         <h1 className="mt-2 font-pixel text-5xl leading-none sm:text-6xl">Docs</h1>
         <p className="mt-4 max-w-2xl text-sm">
@@ -26,14 +26,14 @@ export function DocsPage() {
         <div className="mt-4 flex flex-wrap gap-2">
           <a href="/llms.txt" className={buttonVariants({ variant: 'outline' })}>/llms.txt</a>
           <a href="/openapi.json" className={buttonVariants({ variant: 'outline' })}>/openapi.json</a>
-          <Link to="/agent" className={buttonVariants()}>Try in the inspector</Link>
+          <Link to="/agent" className={buttonVariants({ variant: 'signal' })}>Try in the inspector</Link>
         </div>
       </header>
 
       <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-12">
         <section className="lg:col-span-5">
           <SectionLabel index="01">Content negotiation</SectionLabel>
-          <pre className="mt-3 overflow-x-auto border border-ink bg-ink p-3 font-mono text-meta leading-relaxed text-paper">
+          <pre tabIndex={0} className="mt-3 overflow-x-auto border border-border bg-foreground p-3 font-mono text-meta leading-relaxed text-background dark:bg-muted dark:text-foreground">
             {[
               `curl -H "Accept: text/html"        ${origin}/transport/trains`,
               `curl -H "Accept: text/markdown"    ${origin}/transport/trains`,
@@ -59,7 +59,7 @@ export function DocsPage() {
           <SectionLabel index="02" className="mt-8">
             Multimodal data
           </SectionLabel>
-          <pre className="mt-3 overflow-x-auto border border-ink bg-ink p-3 font-mono text-meta leading-relaxed text-paper">
+          <pre tabIndex={0} className="mt-3 overflow-x-auto border border-border bg-foreground p-3 font-mono text-meta leading-relaxed text-background dark:bg-muted dark:text-foreground">
             {[
               `curl -H "Accept: text/markdown" "${origin}/transport?mode=tram&limit=20"`,
               `curl "${origin}/api/vehicles?lat=60.1719&lon=24.9414&sort=distance&limit=1"`,
@@ -86,9 +86,9 @@ export function DocsPage() {
           {spec.isPending && <PixelLoader className="mt-3" />}
           {spec.isError && <ErrorState error={spec.error} className="mt-3" />}
           {spec.data && (
-            <ul className="mt-3 border-t border-ink">
+            <ul className="mt-3 border-t border-border">
               {Object.entries(spec.data.paths).map(([p, op]) => (
-                <li key={p} className="border-b border-muted-ink/40 py-2">
+                <li key={p} className="border-b border-border-subtle py-2">
                   <p className="font-mono text-xs">
                     <Badge className="mr-2 h-4 px-1">GET</Badge>
                     {p}

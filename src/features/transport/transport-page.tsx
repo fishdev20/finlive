@@ -29,6 +29,7 @@ import { ErrorState, FreshnessIndicator, PixelLoader, StatusBadge } from '@/comp
 import { DetailsPanel, ListPanel } from '@/features/map/explorer-panel'
 import { useListDrawer } from '@/features/map/use-list-drawer'
 import { TransitMap, type LonLat } from '@/features/map/transit-map'
+import { RouteKey } from '@/features/map/route-key'
 import { IdentityBadge, ModeGlyph, Warnings } from './common'
 import { isHslId, useDerivedHeadings } from './derived-heading'
 
@@ -135,7 +136,7 @@ export function TransportPage() {
   const { list, style } = useListDrawer(sidebarOpen, setSidebarOpen, Boolean(selected))
 
   return (
-    <div ref={fullscreenRef} style={style} className="relative isolate flex h-[calc(100svh-3rem-1px)] shrink-0 overflow-hidden bg-paper">
+    <div ref={fullscreenRef} style={style} className="relative isolate flex h-[calc(100svh-3rem-1px)] shrink-0 overflow-hidden bg-background">
       <ListPanel
         id="transport-sidebar"
         label="Filters and vehicle list"
@@ -146,7 +147,7 @@ export function TransportPage() {
         status={
           doc ? (
             <>
-              <span className="text-ink tabular-nums" data-testid="vehicle-count">
+              <span className="text-foreground tabular-nums" data-testid="vehicle-count">
                 {doc.summary.matched}
               </span>{' '}
               vehicles · delay known for {doc.summary.delayKnown}
@@ -173,10 +174,10 @@ export function TransportPage() {
           </>
         }
       >
-        <FreshnessIndicator freshness={doc?.freshness} error={vehiclesQuery.isError} paused={!live} className="border-b border-ink px-3 py-2" />
+        <FreshnessIndicator freshness={doc?.freshness} error={vehiclesQuery.isError} paused={!live} className="border-b border-border px-3 py-2" />
         <Warnings warnings={doc?.warnings} className="rounded-none border-x-0 border-t-0 max-md:hidden" />
         {Boolean(doc?.warnings?.length) && (
-          <details className="border-b border-ink md:hidden">
+          <details className="border-b border-border md:hidden">
             <summary className="flex min-h-9 cursor-pointer items-center justify-between px-3 font-mono text-xs uppercase tracking-wider">
               Partial data <span className="text-meta text-muted-foreground">details</span>
             </summary>
@@ -184,7 +185,7 @@ export function TransportPage() {
           </details>
         )}
 
-        <div className="flex flex-col gap-3 border-b border-ink px-3 py-3">
+        <div className="flex flex-col gap-3 border-b border-border px-3 py-3">
           <div className="grid gap-1">
             <Label htmlFor="vehicle-search" className="label max-md:sr-only">
               Search
@@ -221,7 +222,7 @@ export function TransportPage() {
                     return (
                       <ToggleGroupItem key={m} value={m} className="gap-1.5 normal-case tracking-normal">
                         <ModeGlyph mode={m} /> {modeLabel(m)}
-                        {n !== undefined && !search.mode && <span className="text-muted-foreground group-aria-pressed/toggle:text-paper/70">{n}</span>}
+                        {n !== undefined && !search.mode && <span className="text-muted-foreground group-aria-pressed/toggle:text-background/70">{n}</span>}
                       </ToggleGroupItem>
                     )
                   })}
@@ -234,13 +235,13 @@ export function TransportPage() {
                 <ToggleGroup
                   size="sm"
                   spacing={0}
-                  className="mt-1 grid w-full grid-cols-3 border border-ink"
+                  className="mt-1 grid w-full grid-cols-3 border border-border"
                   aria-label="Provider"
                   value={[search.provider ?? 'all']}
                   onValueChange={([p]) => setSearch({ provider: !p || p === 'all' ? undefined : p })}
                 >
                   {(['all', 'digitraffic', 'hsl'] as const).map((p) => (
-                    <ToggleGroupItem key={p} value={p} className="border-ink px-1 text-meta not-last:border-r">
+                    <ToggleGroupItem key={p} value={p} className="border-border px-1 text-meta not-last:border-r">
                       {p === 'all' ? 'All' : p === 'digitraffic' ? 'Rail' : 'HSL'}
                     </ToggleGroupItem>
                   ))}
@@ -306,14 +307,14 @@ export function TransportPage() {
                   onClick={() => select(v.id === selectedId ? null : v.id)}
                   aria-pressed={v.id === selectedId}
                   className={cn(
-                    'grid h-auto w-full grid-cols-[auto_5.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-muted-ink/30 px-3 py-1.5 text-left normal-case tracking-normal pointer-coarse:min-h-11',
-                    v.id === selectedId && 'bg-ink text-paper hover:bg-ink aria-pressed:bg-ink',
+                    'grid h-auto w-full grid-cols-[auto_5.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left normal-case tracking-normal pointer-coarse:min-h-11',
+                    v.id === selectedId && 'bg-primary text-primary-foreground hover:bg-primary aria-pressed:bg-primary',
                   )}
                 >
-                  <ModeGlyph mode={v.mode} status={v.status} selected={v.id === selectedId} />
+                  <ModeGlyph mode={v.mode} status={v.status} className={cn(v.id === selectedId && 'border-current')} />
                   <span className="truncate font-medium">{v.label}</span>
                   <span className="truncate opacity-70">{v.destination ? `→ ${stopName(v.destination)}` : v.latitude === null ? 'no position' : ''}</span>
-                  <span className={cn('tabular-nums', v.status === 'delayed' && v.id !== selectedId && 'text-signal-ink')}>
+                  <span className={cn('tabular-nums', v.status === 'delayed' && v.id !== selectedId && 'text-status-delayed')}>
                     {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace('On time', '0')}
                   </span>
                 </Button>
@@ -346,7 +347,7 @@ export function TransportPage() {
         <Button
           size="icon-sm"
           variant="outline"
-          className="absolute top-2 left-2 z-10 bg-paper"
+          className="absolute top-2 left-2 z-10 bg-popover"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-controls="transport-sidebar"
           aria-expanded={sidebarOpen}
@@ -355,7 +356,7 @@ export function TransportPage() {
           {sidebarOpen ? <PanelLeftClose className="max-md:-rotate-90" /> : <PanelLeftOpen className="max-md:-rotate-90" />}
         </Button>
         {!sidebarOpen && doc && (
-          <div className="absolute top-2 left-12 z-10 border pointer-coarse:left-14 border-ink bg-paper px-2 py-1 font-mono text-meta">
+          <div className="absolute top-2 left-12 z-10 border pointer-coarse:left-14 border-border bg-popover px-2 py-1 font-mono text-meta">
             {doc.summary.matched} vehicles · <FreshnessIndicator freshness={doc.freshness} compact className="inline-flex" />
           </div>
         )}
@@ -381,11 +382,11 @@ export function TransportPage() {
 function Legend() {
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches)
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="absolute bottom-2 left-2 z-10 border border-ink bg-paper font-mono text-meta">
+    <Collapsible open={open} onOpenChange={setOpen} className="absolute bottom-2 left-2 z-10 border border-border bg-popover text-popover-foreground font-mono text-meta">
       <CollapsibleTrigger render={<Button variant="ghost" size="xs" className="w-full justify-between gap-4 aria-expanded:bg-transparent" />}>
         Legend <span aria-hidden>{open ? '−' : '+'}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent render={<ul className="space-y-1 border-t border-ink px-2 py-1.5" />}>
+      <CollapsibleContent render={<ul className="space-y-1 border-t border-border px-2 py-1.5" />}>
         <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {[...MODES, null].map((m) => (
             <span key={m ?? 'unknown'} className="inline-flex items-center gap-1">
@@ -403,14 +404,14 @@ function Legend() {
           <ModeGlyph mode="bus" status="unknown" /> Delay unknown <span className="text-muted-foreground">(all HSL)</span>
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="inline-block size-0 border-x-[4px] border-b-[7px] border-x-transparent border-b-ink" /> Heading (provider)
+          <span aria-hidden className="inline-block size-0 border-x-[4px] border-b-[7px] border-x-transparent border-b-foreground" /> Heading (provider)
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="relative inline-block size-0 border-x-[4px] border-b-[7px] border-x-transparent border-b-ink after:absolute after:top-[2px] after:-left-[2px] after:border-x-[2px] after:border-b-[4px] after:border-x-transparent after:border-b-paper" />{' '}
+          <span aria-hidden className="relative inline-block size-0 border-x-[4px] border-b-[7px] border-x-transparent border-b-foreground after:absolute after:top-[2px] after:-left-[2px] after:border-x-[2px] after:border-b-[4px] after:border-x-transparent after:border-b-popover" />{' '}
           Heading (derived from movement)
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="inline-block h-0 w-3 border-t-[3px] border-signal" /> Route of selected vehicle
+          <RouteKey /> Route of selected vehicle
         </li>
       </CollapsibleContent>
     </Collapsible>
@@ -439,7 +440,7 @@ function VehiclePanel({
     <DetailsPanel label={v.label} testId="vehicle-panel" className="w-[310px]" onClose={onClose}>
       {(close) => (
         <>
-        <CardHeader className="border-b border-ink p-3">
+        <CardHeader className="border-b border-border p-3">
           <p className="label">
             {modeLabel(v.mode)} · {v.providers.map((p) => PROVIDER_LABEL[p.provider]).join(' + ')}
             {v.operator ? ` · op. ${v.operator.toUpperCase()}` : ''}
@@ -470,7 +471,7 @@ function VehiclePanel({
             </Button>
           </CardAction>
         </CardHeader>
-        <dl className="grid grid-cols-2 border-b border-ink font-mono text-xs [&>div]:border-ink [&>div]:p-2.5 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+4)]:border-b">
+        <dl className="grid grid-cols-2 border-b border-border font-mono text-xs [&>div]:border-border [&>div]:p-2.5 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+4)]:border-b">
           <div>
             <dt className="label">Speed</dt>
             <dd className="font-pixel text-2xl">
@@ -480,7 +481,7 @@ function VehiclePanel({
           </div>
           <div>
             <dt className="label">Delay</dt>
-            <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-signal-ink')} title={v.delaySeconds === null ? 'The provider sends no delay for this vehicle' : undefined}>
+            <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-status-delayed')} title={v.delaySeconds === null ? 'The provider sends no delay for this vehicle' : undefined}>
               {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace(' min', 'm')}
             </dd>
           </div>
@@ -516,28 +517,28 @@ function VehiclePanel({
             {v.latitude !== null && v.longitude !== null ? `${v.latitude.toFixed(4)}°N ${v.longitude.toFixed(4)}°E` : 'No valid position'}
           </p>
           <p className="text-muted-foreground">
-            Observed {formatClock(v.observedAt)} ({formatAge(v.observedAt, now)}){v.stale && <span className="text-ink"> · stale position</span>}
+            Observed {formatClock(v.observedAt)} ({formatAge(v.observedAt, now)}){v.stale && <span className="text-health-stale"> · stale position</span>}
           </p>
-          {routeShown && <p className="text-muted-foreground">Orange line: this route in the vehicle’s direction (HSL shape).</p>}
+          {routeShown && <p className="text-muted-foreground">Yellow line: this route in the vehicle’s direction (HSL shape).</p>}
         </CardContent>
-        <CardFooter className="grid grid-cols-3 border-ink bg-transparent p-0">
-          <Link to="/transport/vehicles/$id" params={{ id: v.id }} className={buttonVariants({ size: 'sm', className: 'border-r-ink' })}>
+        <CardFooter className="grid grid-cols-3 border-border bg-transparent p-0">
+          <Link to="/transport/vehicles/$id" params={{ id: v.id }} className={buttonVariants({ size: 'sm', className: 'border-r-border' })}>
             Details
           </Link>
           {v.rail ? (
             <Link
               to="/transport/trains/$date/$number"
               params={{ date: v.rail.departureDate, number: String(v.rail.trainNumber) }}
-              className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'border-r border-ink' })}
+              className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'border-r border-border' })}
             >
               Timetable
             </Link>
           ) : v.routeId && isHslId(v.routeId) ? (
-            <Link to="/routes/$id" params={{ id: v.routeId }} className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'border-r border-ink' })}>
+            <Link to="/routes/$id" params={{ id: v.routeId }} className={buttonVariants({ size: 'sm', variant: 'ghost', className: 'border-r border-border' })}>
               Route
             </Link>
           ) : (
-            <span className="border-r border-ink" />
+            <span className="border-r border-border" />
           )}
           <Link to="/agent" search={{ path }} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
             Agent view

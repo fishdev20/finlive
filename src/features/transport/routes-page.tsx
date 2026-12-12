@@ -23,7 +23,7 @@ export function RoutesPage() {
   const q = useQuery(queries.routes({ mode: mode === 'all' ? undefined : mode, search: search || undefined, limit: 500 }))
   return (
     <>
-      <header className="flex flex-col gap-4 border-b border-ink p-4 sm:p-8">
+      <header className="flex flex-col gap-4 border-b border-border p-4 sm:p-8">
         <p className="label">HSL · static GTFS</p>
         <h1 className="font-pixel text-5xl leading-none">Routes</h1>
         <p className="max-w-prose text-sm">Bus, tram, metro, commuter-train and ferry routes in the Helsinki region. National long-distance trains have no routes in Digitraffic; see the live train map.</p>
@@ -52,10 +52,10 @@ export function RoutesPage() {
             <p className="mb-3 font-mono text-xs text-muted-foreground">
               {q.data.summary.matched} routes{q.data.summary.matched > q.data.summary.returned ? `, showing ${q.data.summary.returned}` : ''}
             </p>
-            <ul className="grid gap-px border border-ink bg-ink sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-px border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
               {q.data.data.map((r) => (
-                <li key={r.id} className="bg-paper">
-                  <Link to="/routes/$id" params={{ id: r.id }} className="flex items-center gap-3 px-3 py-2 hover:bg-ink hover:text-paper">
+                <li key={r.id} className="bg-background">
+                  <Link to="/routes/$id" params={{ id: r.id }} className="flex items-center gap-3 px-3 py-2 hover:bg-foreground hover:text-background">
                     <ModeGlyph mode={r.mode} />
                     <span className="w-14 font-pixel text-xl leading-none">{r.shortName}</span>
                     <span className="truncate text-sm">{r.longName ?? ''}</span>
@@ -105,8 +105,8 @@ export function RoutePage() {
   const r = doc.data
   return (
     <>
-      <div className="grid border-b border-ink lg:grid-cols-12">
-        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-5 lg:border-r lg:border-ink">
+      <div className="grid border-b border-border lg:grid-cols-12">
+        <header className="flex flex-col gap-4 p-4 sm:p-8 lg:col-span-5 lg:border-r lg:border-border">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label flex items-center gap-2">
               <ModeTag mode={r.mode} /> · HSL
@@ -138,7 +138,7 @@ export function RoutePage() {
           )}
         </header>
         <TransitMap
-          className="min-h-[360px] lg:col-span-7 max-lg:border-t max-lg:border-ink"
+          className="min-h-[360px] lg:col-span-7 max-lg:border-t max-lg:border-border"
           vehicles={vehicles.data?.data}
           lines={lines}
           stops={stopsOnMap}
@@ -149,7 +149,7 @@ export function RoutePage() {
           label={`Map of route ${r.shortName}`}
         />
       </div>
-      <div className="grid grid-cols-3 border-b border-ink [&>*:not(:last-child)]:border-r [&>*]:border-ink">
+      <div className="grid grid-cols-3 border-b border-border [&>*:not(:last-child)]:border-r [&>*]:border-border">
         <Stat label="Live vehicles" value={doc.summary.activeVehicles ?? '—'} pixel hint={doc.summary.activeVehicles === null ? 'realtime unavailable' : 'with a position now'} />
         <Stat label="Patterns" value={doc.summary.patterns} pixel hint="main variants" />
         <Stat label="Active alerts" value={doc.summary.activeAlerts} pixel accent={doc.summary.activeAlerts > 0} />
@@ -160,7 +160,7 @@ export function RoutePage() {
           {pattern ? (
             <ol className="mt-3 font-mono text-xs">
               {pattern.stops.map((s, i) => (
-                <li key={`${s.id}-${i}`} className="flex gap-3 border-b border-muted-ink/30 py-1">
+                <li key={`${s.id}-${i}`} className="flex gap-3 border-b border-border-subtle py-1">
                   <span className="w-6 text-right text-muted-foreground tabular-nums">{i + 1}</span>
                   <Link to="/stops/$id" params={{ id: s.id }} className="hover:underline">
                     {stopName(s)}
@@ -187,7 +187,7 @@ export function RoutePage() {
           {vehicles.data && vehicles.data.data.length === 0 && <p className="mt-3 font-mono text-xs">None reporting now.</p>}
           <ul className="mt-3 font-mono text-xs">
             {vehicles.data?.data.map((v) => (
-              <li key={v.id} className="flex gap-3 border-b border-muted-ink/30 py-1">
+              <li key={v.id} className="flex gap-3 border-b border-border-subtle py-1">
                 <ModeGlyph mode={v.mode} status={v.status} />
                 <Link to="/transport/vehicles/$id" params={{ id: v.id }} className="hover:underline">
                   {v.vehicleNumber ?? v.id}

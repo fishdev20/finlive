@@ -23,9 +23,9 @@ export function AlertList({ alerts, empty = 'No alerts.' }: { alerts: ServiceAle
   return (
     <ul className="mt-3 space-y-3">
       {alerts.map((a) => (
-        <li key={a.id} className={cn('border border-ink p-3', !a.active && 'border-dashed opacity-80')}>
+        <li key={a.id} className={cn('border border-border p-3', !a.active && 'border-dashed opacity-80')}>
           <div className="flex flex-wrap items-center gap-2 font-mono text-meta">
-            <Badge variant="outline" className={cn(a.severity === 'warning' && 'border-signal bg-signal', a.severity === 'severe' && 'border-ink bg-ink text-paper')}>
+            <Badge variant="outline" className={cn(a.severity === 'warning' && 'border-warning bg-warning text-warning-foreground', a.severity === 'severe' && 'border-destructive bg-destructive text-destructive-foreground')}>
               {a.severity}
             </Badge>
             {a.effect && <span>{a.effect.replace(/_/g, ' ').toLowerCase()}</span>}
@@ -71,7 +71,7 @@ export function DisruptionsPage() {
   const q = useQuery(queries.disruptions({ mode: mode === 'all' ? undefined : mode, include }))
   return (
     <>
-      <header className="flex flex-col gap-4 border-b border-ink p-4 sm:p-8">
+      <header className="flex flex-col gap-4 border-b border-border p-4 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="label">HSL · GTFS Realtime service alerts</p>
           <FreshnessIndicator freshness={q.data?.freshness} error={q.isError} />
@@ -94,7 +94,7 @@ export function DisruptionsPage() {
         </div>
       </header>
       {q.data && (
-        <div className="grid grid-cols-3 border-b border-ink [&>*:not(:last-child)]:border-r [&>*]:border-ink">
+        <div className="grid grid-cols-3 border-b border-border [&>*:not(:last-child)]:border-r [&>*]:border-border">
           <Stat label="Listed" value={q.data.summary.matched} pixel />
           <Stat label="Active now" value={q.data.summary.active} pixel />
           <Stat label="Warning or severe" value={q.data.summary.bySeverity.warning + q.data.summary.bySeverity.severe} pixel accent={q.data.summary.bySeverity.warning + q.data.summary.bySeverity.severe > 0} />
