@@ -4,7 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { MotionConfig } from 'motion/react'
 import { router } from './router'
+import { initTheme } from './lib/theme'
 import './global.css'
+
+initTheme()
 
 const queryClient = new QueryClient({
   defaultOptions: {

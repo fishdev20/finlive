@@ -6,25 +6,16 @@
 @import "geist/css/mono.css";
 
 /*
- * Design system: Tactical Print.
- * Warm paper, high-contrast ink, signal orange for the one thing that matters,
- * sharp rectangles, hairline rules, dithered imagery, pixel status indicators.
- * Light only.
+ * Design system: Industrial. See DESIGN_SYSTEM.md.
+ * Black structure on white (or the reverse), thin rectangles, flat panels, and
+ * Bright Sun yellow for brand, primary actions and selection. Status colours are
+ * separate tokens. Components use the semantic tokens only, never the palette.
  */
 
 @custom-variant dark (&:is(.dark *));
 
-/* Brand tokens: raw palette, type, motion. Components use semantic tokens below. */
+/* Type, motion and shadows. Colours are the semantic tokens below. */
 @theme {
-    --color-paper: #f2f0e7;
-    --color-surface: #e7e5dc;
-    --color-ink: #171717;
-    --color-signal: #ff4d00;
-    /* Signal as text: #ff4d00 is 3.0:1 on paper; this cut is 4.7:1 for delays and errors in running text. */
-    --color-signal-ink: #c23a00;
-    /* Reference muted. Used for rules and decoration; text uses --muted-foreground (AA contrast). */
-    --color-muted-ink: #77776f;
-
     --font-pixel: "Geist Pixel", "Geist Mono", ui-monospace, monospace;
     --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -36,6 +27,15 @@
     --text-caption--letter-spacing: 0.08em;
     --text-display: clamp(3rem, 9vw, 7.5rem);
     --text-display--line-height: 0.9;
+
+    /* Flat by default: soft elevation is off, also for shadcn components added later. */
+    --shadow-2xs: 0 0 #0000;
+    --shadow-xs: 0 0 #0000;
+    --shadow-sm: 0 0 #0000;
+    --shadow-md: 0 0 #0000;
+    --shadow-lg: 0 0 #0000;
+    --shadow-xl: 0 0 #0000;
+    --shadow-2xl: 0 0 #0000;
 
     --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
     --animate-blink: blink 1.2s steps(1, end) infinite;
@@ -56,8 +56,26 @@
     }
 }
 
-/* shadcn semantic tokens mapped onto the palette. */
+/* Semantic tokens as Tailwind colours. The shadcn names are the standard set. */
 @theme inline {
+    /* Solid offset shadow for the main action on a page. Opt-in, never on panels. */
+    --shadow-hard: 4px 4px 0 0 var(--hard-shadow);
+    --color-border-subtle: var(--border-subtle);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-status-on-time: var(--status-on-time);
+    --color-status-delayed: var(--status-delayed);
+    --color-status-delayed-foreground: var(--status-delayed-foreground);
+    --color-status-cancelled: var(--status-cancelled);
+    --color-status-unknown: var(--status-unknown);
+    --color-health-ok: var(--health-ok);
+    --color-health-stale: var(--health-stale);
+    --color-health-error: var(--health-error);
     --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
     --font-heading: var(--font-pixel);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -101,39 +119,124 @@
 }
 
 :root {
-    --background: #f2f0e7;
-    --foreground: #171717;
-    --card: #f2f0e7;
-    --card-foreground: #171717;
-    --popover: #f2f0e7;
-    --popover-foreground: #171717;
-    --primary: #171717;
-    --primary-foreground: #f2f0e7;
-    --secondary: #e7e5dc;
-    --secondary-foreground: #171717;
-    --muted: #e7e5dc;
-    /* #77776f is 4.0:1 on paper; text needs 4.5:1, so muted text is one step darker. */
-    --muted-foreground: #5c5c55;
-    --accent: #e7e5dc;
-    --accent-foreground: #171717;
-    --destructive: #b42318;
-    --border: #171717;
-    --input: #171717;
-    --ring: #ff4d00;
-    --chart-1: #171717;
-    --chart-2: #ff4d00;
-    --chart-3: #77776f;
-    --chart-4: #5c5c55;
-    --chart-5: #e7e5dc;
+    color-scheme: light;
     --radius: 0px;
-    --sidebar: #f2f0e7;
-    --sidebar-foreground: #171717;
-    --sidebar-primary: #171717;
-    --sidebar-primary-foreground: #f2f0e7;
-    --sidebar-accent: #e7e5dc;
-    --sidebar-accent-foreground: #171717;
-    --sidebar-border: #171717;
-    --sidebar-ring: #ff4d00;
+
+    --background: #fdfdfd;
+    --foreground: #030303;
+    --card: #fdfdfd;
+    --card-foreground: #030303;
+    --popover: #fdfdfd;
+    --popover-foreground: #030303;
+    --primary: #ffd641;
+    --primary-foreground: #030303;
+    --secondary: #f1f1f2;
+    --secondary-foreground: #030303;
+    --muted: #f1f1f2;
+    --muted-foreground: #5f5f67;
+    --accent: #f1f1f2;
+    --accent-foreground: #030303;
+    --destructive: #b42318;
+    --destructive-foreground: #fdfdfd;
+    --border: #030303;
+    --input: #030303;
+    --ring: #030303;
+    --chart-1: #030303;
+    --chart-2: #ffd641;
+    --chart-3: #71717a;
+    --chart-4: #1d4ed8;
+    --chart-5: #dbdbdd;
+    --sidebar: #fdfdfd;
+    --sidebar-foreground: #030303;
+    --sidebar-primary: #ffd641;
+    --sidebar-primary-foreground: #030303;
+    --sidebar-accent: #f1f1f2;
+    --sidebar-accent-foreground: #030303;
+    --sidebar-border: #030303;
+    --sidebar-ring: #030303;
+
+    /* Additions to the shadcn set. */
+    --border-subtle: #dbdbdd;
+    --hard-shadow: #030303;
+    --warning: #9c4a00;
+    --warning-foreground: #fdfdfd;
+    --success: #166534;
+    --success-foreground: #fdfdfd;
+    --info: #1d4ed8;
+    --info-foreground: #fdfdfd;
+
+    /* Service status and provider health: own names, so either can change without touching the brand or each other. */
+    --status-on-time: var(--success);
+    --status-delayed: var(--warning);
+    --status-delayed-foreground: var(--warning-foreground);
+    --status-cancelled: var(--destructive);
+    --status-unknown: var(--muted-foreground);
+    --health-ok: var(--success);
+    --health-stale: var(--warning);
+    --health-error: var(--destructive);
+
+    /* Basemap. Read by src/features/map/map-style.ts, because MapLibre cannot resolve CSS variables. */
+    --map-land: #fdfdfd;
+    --map-area: #f1f1f2;
+    --map-water: #dbdbdd;
+    --map-road: #e4e4e7;
+    --map-building: #e8e8ea;
+    --map-line: #71717a;
+    --map-label: #5f5f67;
+}
+
+.dark {
+    color-scheme: dark;
+
+    --background: #030303;
+    --foreground: #fdfdfd;
+    --card: #1d1d20;
+    --card-foreground: #fdfdfd;
+    --popover: #1d1d20;
+    --popover-foreground: #fdfdfd;
+    --primary: #ffd641;
+    --primary-foreground: #030303;
+    --secondary: #2a2a2e;
+    --secondary-foreground: #fdfdfd;
+    --muted: #2a2a2e;
+    --muted-foreground: #a1a1aa;
+    --accent: #2a2a2e;
+    --accent-foreground: #fdfdfd;
+    --destructive: #ff8a7a;
+    --destructive-foreground: #030303;
+    --border: #71717a;
+    --input: #85858e;
+    --ring: #ffd641;
+    --chart-1: #fdfdfd;
+    --chart-2: #ffd641;
+    --chart-3: #a1a1aa;
+    --chart-4: #8ab4ff;
+    --chart-5: #3f3f46;
+    --sidebar: #030303;
+    --sidebar-foreground: #fdfdfd;
+    --sidebar-primary: #ffd641;
+    --sidebar-primary-foreground: #030303;
+    --sidebar-accent: #2a2a2e;
+    --sidebar-accent-foreground: #fdfdfd;
+    --sidebar-border: #71717a;
+    --sidebar-ring: #ffd641;
+
+    --border-subtle: #3f3f46;
+    --hard-shadow: #dbdbdd;
+    --warning: #ff9f5a;
+    --warning-foreground: #030303;
+    --success: #6fcf8e;
+    --success-foreground: #030303;
+    --info: #8ab4ff;
+    --info-foreground: #030303;
+
+    --map-land: #151517;
+    --map-area: #1d1d20;
+    --map-water: #030303;
+    --map-road: #2f2f34;
+    --map-building: #26262a;
+    --map-line: #71717a;
+    --map-label: #a1a1aa;
 }
 
 @layer base {
@@ -142,7 +245,6 @@
     }
     html {
         @apply font-sans antialiased;
-        color-scheme: light;
     }
     body {
         @apply bg-background text-foreground;
@@ -158,7 +260,7 @@
         outline-offset: 2px;
     }
     ::selection {
-        @apply bg-signal text-ink;
+        @apply bg-primary text-primary-foreground;
     }
 }
 
@@ -167,30 +269,43 @@
     .label {
         @apply font-mono text-caption uppercase text-muted-foreground;
     }
-    /* Hairline rule in muted ink, for dense tables and dividers inside ink frames. */
+    /* Light hairline for dense tables and dividers inside bordered frames. */
     .rule {
-        @apply border-muted-ink/40;
+        @apply border-border-subtle;
     }
 }
 
 /* Ordered-dither texture for empty states and frames (a print screen, not a gradient). */
 @utility bg-dither {
-    background-image: radial-gradient(var(--color-ink) 0.6px, transparent 0.7px);
+    background-image: radial-gradient(var(--foreground) 0.6px, transparent 0.7px);
     background-size: 4px 4px;
 }
 
-/* MapLibre controls in the house style: square ink frame on paper, no shadow. */
+/* MapLibre controls: square frame, flat, themed. */
 .maplibregl-ctrl-group:not(:empty) {
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--border);
     border-radius: 0;
     box-shadow: none;
-    background: var(--color-paper);
+    background: var(--popover);
 }
 .maplibregl-ctrl-group button + button {
-    border-top: 1px solid var(--color-ink);
+    border-top: 1px solid var(--border);
 }
 .maplibregl-ctrl-group button:not(:disabled):hover {
-    background-color: var(--color-surface);
+    background-color: var(--accent);
+}
+/* The library draws a blue glow on focus; use the app's focus ring instead. */
+.maplibregl-ctrl.maplibregl-ctrl-group button:focus-visible,
+.maplibregl-ctrl .maplibregl-ctrl-attrib-button:focus-visible {
+    border-radius: 0;
+    box-shadow: none;
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+/* Control icons are black SVG images. */
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon,
+.dark .maplibregl-ctrl .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
 }
 
 @media (pointer: coarse) {
@@ -203,11 +318,11 @@
 
 /* MapLibre attribution in the house type, not the library's default sans. */
 .maplibregl-ctrl.maplibregl-ctrl-attrib {
-    background: color-mix(in srgb, var(--color-paper) 90%, transparent);
+    background: var(--popover);
     font-family: var(--font-mono);
     font-size: var(--text-meta);
     line-height: var(--text-meta--line-height);
-    color: var(--color-muted-foreground);
+    color: var(--muted-foreground);
 }
 .maplibregl-ctrl-attrib a {
     color: inherit;
