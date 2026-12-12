@@ -68,6 +68,7 @@ Sizes below body text: `text-meta` (11px) for hints and units, and the `.label` 
 | Component | Notes |
 | --- | --- |
 | Button | Bold Geist Sans capitals. `default` (yellow), `outline` (page colour) and `inverse` (black with a yellow edge) have a 2px edge, and `raised` adds the hard shadow. `signal` is the main action, once per page: raised yellow in light mode, raised black with yellow in dark mode. Icon buttons keep a 1px edge to match toggles and inputs. |
+| Timeline | `TimelineStop` draws a stop and its piece of line inside a list or table row. Solid is passed, yellow with a black casing is the stretch being travelled, dashed is ahead. The row also says the state in words. |
 | Service notices | `AlertList`. A solid band carries the severity: `destructive` severe, `warning` warning, `info` info, neutral when unrated, always with an icon and a word. A notice that does not apply now is outlined and dashed. Most serious first. |
 | Back bar | `BackBar` in the root layout. A route gets it by setting `staticData: { parent: '/routes' }`. It returns to the previous page in the app, or to the parent list when the page was opened directly. |
 | Toggle, Toggle Group | Pressed is solid foreground, not yellow, so filter bars stay calm |

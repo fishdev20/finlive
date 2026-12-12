@@ -10,6 +10,7 @@ Replaces the Tactical Print look with an industrial one: black and white structu
 - **Buttons:** yellow, white and black versions, each with an optional solid shadow, and bold sans labels. The main action is yellow in light mode and black with yellow in dark mode.
 - **Back link:** on train, station, vehicle, stop and route pages. It returns to the previous page with its filters, or to the parent list when the page was opened directly.
 - **Polish:** shared left edge, one page title size, one delay format, plainer landing text, alerts in two columns with a colour, icon and word for each severity, and empty departure columns left out. The data source table on the Network page now fits, with four columns that used to be off screen.
+- **Timeline:** the train timetable shows the journey as a line of stops: passed, being travelled now, next and ahead.
 - **Map:** same basemap, recoloured in place. Route lines have a black casing so yellow reads on white.
 - **Showcase:** `/design-system`, in development and e2e builds only. CI checks that production does not contain it.
 

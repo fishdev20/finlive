@@ -69,6 +69,11 @@ test.describe('train details', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(String(meta.detail.number))
     await expect(page.getByText(`digitraffic-rail:${meta.detail.date}:${meta.detail.number}`)).toBeVisible()
     await expect(page.getByText('Current speed')).toBeVisible()
+    // Timeline: exactly one current stop, named in words, with passed stops before it.
+    const current = page.locator('tr[aria-current="step"]')
+    await expect(current).toHaveCount(1)
+    await expect(current).toContainText(/Next|At station/)
+    await expect(page.locator('[data-slot=timeline-stop][data-state=passed]').first()).toBeVisible()
     const rows = page.getByRole('table').getByRole('row')
     expect(await rows.count()).toBeGreaterThan(3)
     await expect(page.getByRole('link', { name: 'Agent representation' })).toHaveAttribute('href', /\/agent\?path=/)

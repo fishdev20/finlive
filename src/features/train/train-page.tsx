@@ -9,6 +9,7 @@ import { formatAge, formatClock, formatCoord, formatDelay, formatTime, stationNa
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ErrorState, FreshnessIndicator, PixelLoader, SectionLabel, Stat, StatusBadge } from '@/components/status'
+import { TimelineStop, type TimelineTrack } from '@/components/timeline'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { RailMap } from '@/features/map/rail-map'
@@ -124,13 +125,23 @@ function Timetable({ events }: { events: TimetableEvent[] }) {
     if (last && last.station.code === e.station.code && e.type === 'departure' && !last.departure) last.departure = e
     else rows.push({ station: e.station, [e.type]: e })
   }
+  const isCancelled = (r: (typeof rows)[number]) => (r.departure ?? r.arrival)!.cancelled
   const passedIdx = rows.findLastIndex((r) => (r.departure ?? r.arrival)?.actualAt)
+  // The next stop, or the one the train stands at. -1 when the journey is over or cancelled.
+  const currentIdx = rows.findIndex((r, i) => i > passedIdx && !isCancelled(r))
+  const atStation = Boolean(rows[currentIdx]?.arrival?.actualAt)
+  /** The line from stop `i` to the one after it. */
+  const track = (i: number): TimelineTrack | undefined => {
+    if (i < 0 || i >= rows.length - 1) return undefined
+    if (i < passedIdx || (atStation && i < currentIdx)) return 'passed'
+    return passedIdx >= 0 && i < currentIdx ? 'active' : 'ahead'
+  }
 
   return (
     <Table className="mt-4 min-w-[640px]">
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead scope="col">Station</TableHead>
+          <TableHead scope="col" className="pl-9 max-sm:pl-9">Station</TableHead>
           <TableHead scope="col">Track</TableHead>
           <TableHead scope="col">Arr. sched.</TableHead>
           <TableHead scope="col">Arr. actual/est.</TableHead>
@@ -143,16 +154,18 @@ function Timetable({ events }: { events: TimetableEvent[] }) {
         {rows.map((r, i) => {
           const last = r.departure ?? r.arrival!
           const passed = i <= passedIdx
-          const next = i === passedIdx + 1
+          const current = i === currentIdx
           return (
-            <TableRow key={`${r.station.code}-${i}`} data-state={next ? 'selected' : undefined} className={cn(passed && 'text-muted-foreground', next && 'text-foreground')}>
-              <TableHead scope="row" className={cn('h-auto py-1.5 font-mono text-xs normal-case', passed ? 'text-muted-foreground' : 'text-foreground')}>
-                {next && <span className="mr-1" aria-label="next">▶</span>}
+            <TableRow key={`${r.station.code}-${i}`} aria-current={current ? 'step' : undefined} className={cn(passed && 'text-muted-foreground', current && 'bg-muted text-foreground')}>
+              <TableHead scope="row" className={cn('relative h-8 py-1.5 pl-9 font-mono text-xs normal-case max-sm:pl-9', passed ? 'text-muted-foreground' : 'text-foreground')}>
+                <TimelineStop state={last.cancelled ? 'cancelled' : passed ? 'passed' : current ? 'current' : 'ahead'} before={track(i - 1)} after={track(i)} />
                 <Link to="/stations/$code" params={{ code: r.station.code }} className="hover:underline">
                   {stationName(r.station)}
                 </Link>{' '}
                 <span className="text-muted-foreground">{r.station.code}</span>
                 {last.cancelled && <span className="ml-1 uppercase">cancelled</span>}
+                {passed && !last.cancelled && <span className="sr-only">, passed</span>}
+                {current && <Badge className="ml-2 h-4 px-1">{atStation ? 'At station' : passedIdx < 0 ? 'Departs here' : 'Next'}</Badge>}
               </TableHead>
               <TableCell>{last.track ?? '—'}</TableCell>
               <TableCell className="tabular-nums">{formatTime(r.arrival?.scheduledAt)}</TableCell>

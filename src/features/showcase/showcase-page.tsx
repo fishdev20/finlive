@@ -27,6 +27,7 @@ import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { DitherRail } from '@/components/dither-rail'
 import { ErrorState, FreshnessIndicator, LiveDot, PixelLoader, SectionLabel, Stat, StatusBadge, StatusGlyph } from '@/components/status'
+import { TimelineStop, type TimelineState, type TimelineTrack } from '@/components/timeline'
 import { ThemeOptions } from '@/components/theme-selector'
 import { readMapColors } from '@/features/map/map-style'
 import { RouteKey } from '@/features/map/route-key'
@@ -48,6 +49,14 @@ const COLORS: Array<[string, string[]]> = [
 const VARIANTS = ['signal', 'default', 'outline', 'inverse', 'secondary', 'ghost', 'destructive', 'link'] as const
 const STATUSES: OperationalStatus[] = ['on_time', 'delayed', 'cancelled', 'unknown']
 const ICONS = { ArrowRight, Bus, Check, Copy, Crosshair, MapIcon, Pause, RefreshCw, Search, TrainFront, TriangleAlert, X }
+
+const STOPS: Array<{ name: string; state: TimelineState; before?: TimelineTrack; after?: TimelineTrack }> = [
+  { name: 'Passed', state: 'passed', after: 'passed' },
+  { name: 'Passed, train has left', state: 'passed', before: 'passed', after: 'active' },
+  { name: 'Next stop', state: 'current', before: 'active', after: 'ahead' },
+  { name: 'Cancelled stop', state: 'cancelled', before: 'ahead', after: 'ahead' },
+  { name: 'Ahead', state: 'ahead', before: 'ahead' },
+]
 
 const NOTICES = (['severe', 'warning', 'info', 'unknown', 'info'] as const).map((severity, i) => ({
   id: `notice-${i}`,
@@ -329,6 +338,13 @@ export function ShowcasePage() {
               </TableRow>
             </TableFooter>
           </Table>
+          <ol aria-label="Timeline" className="max-w-xs font-mono text-xs">
+            {STOPS.map(({ name, ...stop }) => (
+              <li key={name} className="relative border-b border-border-subtle py-2 pl-9">
+                <TimelineStop {...stop} /> {name}
+              </li>
+            ))}
+          </ol>
         </Section>
 
         <Section index="09" title="Navigation">
