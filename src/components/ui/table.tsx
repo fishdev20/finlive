@@ -1,9 +1,13 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { useScrollFocus } from "@/lib/use-scroll-focus"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const container = React.useRef<HTMLDivElement>(null)
+  useScrollFocus(container)
   return (
     <div
+      ref={container}
       data-slot="table-container"
       className="relative w-full overflow-x-auto"
     >
@@ -20,7 +24,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b [&_tr]:border-ink", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-border", className)}
       {...props}
     />
   )
@@ -54,7 +58,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-muted-ink/30 transition-colors hover:bg-surface/60 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b border-border-subtle transition-colors hover:bg-muted/60 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted data-[state=selected]:*:first:shadow-[inset_3px_0_0_0_var(--primary)]",
         className
       )}
       {...props}

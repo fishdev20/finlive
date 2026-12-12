@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 /**
- * shadcn Spinner, customised to the Tactical Print glyph: a 3×3 pixel grid
+ * shadcn Spinner, customised to the FinLive glyph: a 3×3 pixel grid
  * that flickers in steps (static under reduced motion) instead of a rotating icon.
  */
 function Spinner({ className, ...props }: React.ComponentProps<"span">) {
