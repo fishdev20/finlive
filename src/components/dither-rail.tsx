@@ -1,15 +1,23 @@
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
+import { useTheme } from '@/lib/theme'
 
 /**
- * Procedural railway scene, ordered-dithered (4×4 Bayer) to 1-bit ink on paper.
+ * Procedural railway scene, ordered-dithered (4×4 Bayer) to the two theme colours:
+ * black on white by day, a night scene in the dark theme.
  * The scene is painted in greyscale on an offscreen canvas, then thresholded,
  * so the output is a true print-style dither rather than a gradient.
  */
 
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
-const PAPER = [0xf2, 0xf0, 0xe7]
-const INK = [0x17, 0x17, 0x17]
+
+/** A CSS colour as RGB bytes, resolved by the canvas itself. */
+function rgb(color: string) {
+  const ctx = document.createElement('canvas').getContext('2d')!
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, 1, 1)
+  return ctx.getImageData(0, 0, 1, 1).data
+}
 
 function paintScene(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const horizon = Math.round(h * 0.46)
@@ -116,14 +124,19 @@ function paintScene(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillRect(tx + tw * 0.76, ty - th * 0.3, tw * 0.14, th * 0.08)
 }
 
-function dither(src: ImageData, scale: number, out: CanvasRenderingContext2D) {
+function dither(src: ImageData, scale: number, out: CanvasRenderingContext2D, night: boolean) {
+  const css = getComputedStyle(document.documentElement)
+  const background = rgb(css.getPropertyValue('--background'))
+  const foreground = rgb(css.getPropertyValue('--foreground'))
+  const [light, dark] = night ? [foreground, background] : [background, foreground]
   const { width: w, height: h, data } = src
   const img = out.createImageData(w * scale, h * scale)
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4
       const lum = (0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!) / 255
-      const c = lum > BAYER4[(y % 4) * 4 + (x % 4)]! ? PAPER : INK
+      // At night the mid-tones sink; rails and headlights stay lit.
+      const c = (night ? lum ** 4 : lum) > BAYER4[(y % 4) * 4 + (x % 4)]! ? light : dark
       for (let dy = 0; dy < scale; dy++) {
         for (let dx = 0; dx < scale; dx++) {
           const o = ((y * scale + dy) * w * scale + (x * scale + dx)) * 4
@@ -140,6 +153,7 @@ function dither(src: ImageData, scale: number, out: CanvasRenderingContext2D) {
 
 export function DitherRail({ className, width = 320, height = 200 }: { className?: string; width?: number; height?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const theme = useTheme()
 
   useEffect(() => {
     const canvas = ref.current
@@ -151,11 +165,11 @@ export function DitherRail({ className, width = 320, height = 200 }: { className
     const ctx = canvas.getContext('2d')
     if (!sctx || !ctx) return
     paintScene(sctx, width, height)
-    dither(sctx.getImageData(0, 0, width, height), 2, ctx)
-  }, [width, height])
+    dither(sctx.getImageData(0, 0, width, height), 2, ctx, theme === 'dark')
+  }, [width, height, theme])
 
   return (
-    <div className={cn('relative overflow-hidden border border-ink bg-paper', className)}>
+    <div className={cn('relative overflow-hidden border border-border bg-background', className)}>
       <canvas
         ref={ref}
         width={width * 2}
@@ -164,9 +178,9 @@ export function DitherRail({ className, width = 320, height = 200 }: { className
         aria-label="Dithered illustration: a railway line with overhead masts and an approaching train"
         className="block h-full w-full object-cover [image-rendering:pixelated]"
       />
-      {/* Signal lamp: the one orange pixel in the scene. */}
-      <span aria-hidden className="absolute top-[38%] left-[12%] size-2 bg-signal" />
-      <span className="absolute bottom-2 left-2 bg-paper px-1 font-mono text-meta uppercase tracking-wider">Fig. 1 — Main line under catenary</span>
+      {/* Signal lamp: the one yellow pixel in the scene. */}
+      <span aria-hidden className="absolute top-[38%] left-[12%] size-2 border border-primary-foreground bg-primary" />
+      <span className="absolute bottom-2 left-2 bg-background px-1 font-mono text-meta uppercase tracking-wider">Fig. 1 — Main line under catenary</span>
     </div>
   )
 }

@@ -6,8 +6,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { Station, Vehicle } from '@shared/domain'
 import { vehiclesToGeoJSON } from '@shared/geo'
 import { cn } from '@/lib/utils'
+import { useTheme } from '@/lib/theme'
 import { addAttribution } from './attribution'
-import { BASEMAP_STYLE, COLORS, FINLAND_CENTER, addMarkerImages, paperize } from './map-style'
+import { BASEMAP_STYLE, FINLAND_CENTER, addMarkerImages, readMapColors, themeBasemap } from './map-style'
 
 export interface RailMapProps {
   vehicles?: Vehicle[]
@@ -30,6 +31,21 @@ export interface RailMapProps {
 setWorkerUrl(workerUrl)
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+/** Every colour on the map, for the current theme: basemap, sprites and FinLive's own layers. */
+function applyTheme(map: MlMap) {
+  const c = readMapColors()
+  themeBasemap(map, c)
+  addMarkerImages(map, c)
+  map.setPaintProperty('stations', 'circle-color', c.land)
+  map.setPaintProperty('stations', 'circle-stroke-color', c.ink)
+  map.setPaintProperty('route-casing', 'line-color', c.selectedEdge)
+  map.setPaintProperty('route', 'line-color', c.selected)
+  for (const id of ['station-labels', 'train-labels']) {
+    map.setPaintProperty(id, 'text-color', c.ink)
+    map.setPaintProperty(id, 'text-halo-color', c.land)
+  }
+}
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function stationsGeoJSON(stations: Station[]): GeoJSON.FeatureCollection {
@@ -61,6 +77,7 @@ export function RailMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
   const [basemapError, setBasemapError] = useState(false)
   // Latest callbacks without re-binding map events.
   const handlers = useRef({ onSelectVehicle, onSelectStation })
@@ -97,8 +114,7 @@ export function RailMap({
     })
 
     map.on('load', () => {
-      paperize(map)
-      addMarkerImages(map)
+      addMarkerImages(map, readMapColors())
       map.addSource('stations', { type: 'geojson', data: EMPTY })
       map.addSource('route', { type: 'geojson', data: EMPTY })
       map.addSource('trains', { type: 'geojson', data: EMPTY, promoteId: 'id' })
@@ -111,8 +127,6 @@ export function RailMap({
         minzoom: 5.5,
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 12, 4],
-          'circle-color': COLORS.paper,
-          'circle-stroke-color': COLORS.ink,
           'circle-stroke-width': 1,
         },
       })
@@ -128,14 +142,22 @@ export function RailMap({
           'text-offset': [0, 0.9],
           'text-anchor': 'top',
         },
-        paint: { 'text-color': COLORS.ink, 'text-halo-color': COLORS.paper, 'text-halo-width': 1.5 },
+        paint: { 'text-halo-width': 1.5 },
+      })
+      // Black casing under the yellow line, so the route reads on a white map.
+      map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-join': 'miter', 'line-cap': 'butt' },
+        paint: { 'line-width': 5 },
       })
       map.addLayer({
         id: 'route',
         type: 'line',
         source: 'route',
         layout: { 'line-join': 'miter', 'line-cap': 'butt' },
-        paint: { 'line-color': COLORS.signal, 'line-width': 2.5, 'line-dasharray': [2, 1] },
+        paint: { 'line-width': 2.5, 'line-dasharray': [3, 1] },
       })
       map.addLayer({
         id: 'trains',
@@ -160,7 +182,7 @@ export function RailMap({
           'text-offset': [0, 1.1],
           'text-anchor': 'top',
         },
-        paint: { 'text-color': COLORS.ink, 'text-halo-color': COLORS.paper, 'text-halo-width': 2 },
+        paint: { 'text-halo-width': 2 },
       })
       map.addLayer({
         id: 'point',
@@ -187,6 +209,7 @@ export function RailMap({
           map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''))
         }
       }
+      applyTheme(map)
       setReady(true)
     })
 
@@ -197,6 +220,13 @@ export function RailMap({
     // The map is created once; data flows in through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Recolour in place on a theme change: the map, its position and its data stay.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    applyTheme(map)
+  }, [ready, theme])
 
   // Update sources in place on every refresh — never recreate the map.
   useEffect(() => {
@@ -250,11 +280,11 @@ export function RailMap({
   }, [ready, point, interactive])
 
   return (
-    <div className={cn('relative overflow-hidden bg-surface', className)}>
+    <div className={cn('relative overflow-hidden bg-muted', className)}>
       {/* maplibre-gl.css sets the container to position: relative, so size it explicitly. */}
       <div ref={containerRef} className="h-full w-full" aria-label="Railway map" role="region" />
       {basemapError && (
-        <div className="absolute top-2 left-12 z-10 border border-ink bg-paper px-2 py-1 font-mono text-meta" role="status">
+        <div className="absolute top-2 left-12 z-10 border border-border bg-popover px-2 py-1 font-mono text-meta" role="status">
           Basemap unavailable — train data still listed in the sidebar.
         </div>
       )}

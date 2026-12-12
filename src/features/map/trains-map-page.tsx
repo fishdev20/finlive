@@ -23,6 +23,7 @@ import { useNow } from '@/lib/use-now'
 import { DetailsPanel, ListPanel } from './explorer-panel'
 import { useListDrawer } from './use-list-drawer'
 import { RailMap } from './rail-map'
+import { RouteKey } from './route-key'
 
 const STATUS_OPTIONS = ['all', ...OperationalStatus.options] as const
 
@@ -96,7 +97,7 @@ export function TrainsMapPage() {
   const { list, style } = useListDrawer(sidebarOpen, setSidebarOpen, Boolean(selected || selectedStation))
 
   return (
-    <div ref={fullscreenRef} style={style} className="relative isolate flex h-[calc(100svh-3rem-1px)] shrink-0 overflow-hidden bg-paper">
+    <div ref={fullscreenRef} style={style} className="relative isolate flex h-[calc(100svh-3rem-1px)] shrink-0 overflow-hidden bg-background">
       {/* Sidebar */}
       <ListPanel
         id="map-sidebar"
@@ -108,7 +109,7 @@ export function TrainsMapPage() {
         status={
           trains.data ? (
             <>
-              <span className="text-ink tabular-nums" data-testid="vehicle-count">
+              <span className="text-foreground tabular-nums" data-testid="vehicle-count">
                 {trains.data.summary.matched}
               </span>{' '}
               shown of {trains.data.summary.activeVehicles} moving
@@ -135,10 +136,10 @@ export function TrainsMapPage() {
           </>
         }
       >
-        <FreshnessIndicator freshness={trains.data?.freshness} error={trains.isError} paused={!live} className="border-b border-ink px-3 py-2" />
+        <FreshnessIndicator freshness={trains.data?.freshness} error={trains.isError} paused={!live} className="border-b border-border px-3 py-2" />
 
         {/* Filters */}
-        <div className="flex flex-col gap-3 border-b border-ink px-3 py-3">
+        <div className="flex flex-col gap-3 border-b border-border px-3 py-3">
           <div className="grid gap-1">
             <Label htmlFor="train-search" className="label max-md:sr-only">
               Search
@@ -179,7 +180,7 @@ export function TrainsMapPage() {
               >
                 {types.map((t) => (
                   <ToggleGroupItem key={t.trainType} value={t.trainType} className="normal-case tracking-normal">
-                    {t.trainType} <span className="text-muted-foreground group-aria-pressed/toggle:text-paper/70">{t.count}</span>
+                    {t.trainType} <span className="text-muted-foreground group-aria-pressed/toggle:text-background/70">{t.count}</span>
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
@@ -189,13 +190,13 @@ export function TrainsMapPage() {
               <ToggleGroup
                 size="sm"
                 spacing={0}
-                className="mt-1 grid w-full grid-cols-5 border border-ink"
+                className="mt-1 grid w-full grid-cols-5 border border-border"
                 aria-label="Delay status"
                 value={[filters.status]}
                 onValueChange={([status]) => setFilters({ status: (status as typeof filters.status | undefined) ?? 'all' })}
               >
                 {STATUS_OPTIONS.map((s) => (
-                  <ToggleGroupItem key={s} value={s} className="border-ink px-1 text-meta not-last:border-r">
+                  <ToggleGroupItem key={s} value={s} className="border-border px-1 text-meta not-last:border-r">
                     {s === 'all' ? 'All' : STATUS_LABEL[s].replace('Cancelled', 'Canc.')}
                   </ToggleGroupItem>
                 ))}
@@ -246,17 +247,17 @@ export function TrainsMapPage() {
                   onClick={() => selectTrain(v.id === selectedTrainId ? null : v.id)}
                   aria-pressed={v.id === selectedTrainId}
                   className={cn(
-                    'grid h-auto w-full grid-cols-[auto_4.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-muted-ink/30 px-3 py-1.5 text-left normal-case tracking-normal pointer-coarse:min-h-11',
-                    v.id === selectedTrainId && 'bg-ink text-paper hover:bg-ink aria-pressed:bg-ink',
+                    'grid h-auto w-full grid-cols-[auto_4.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left normal-case tracking-normal pointer-coarse:min-h-11',
+                    v.id === selectedTrainId && 'bg-primary text-primary-foreground hover:bg-primary aria-pressed:bg-primary',
                   )}
                 >
-                  <StatusGlyph status={v.status} selected={v.id === selectedTrainId} />
+                  <StatusGlyph status={v.status} className={cn(v.id === selectedTrainId && 'border-current')} />
                   <span className="truncate font-medium">{trainLabel(v.trainType, v.vehicleNumber)}</span>
                   <span className="truncate opacity-70">
                     {v.commuterLine ? `${v.commuterLine} · ` : ''}
                     {v.origin?.code ?? '?'} → {v.destination?.code ?? '?'}
                   </span>
-                  <span className={cn('tabular-nums', v.status === 'delayed' && v.id !== selectedTrainId && 'text-signal-ink')}>
+                  <span className={cn('tabular-nums', v.status === 'delayed' && v.id !== selectedTrainId && 'text-status-delayed')}>
                     {v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace('On time', '0')}
                   </span>
                 </Button>
@@ -282,7 +283,7 @@ export function TrainsMapPage() {
         <Button
           size="icon-sm"
           variant="outline"
-          className="absolute top-2 left-2 z-10 bg-paper"
+          className="absolute top-2 left-2 z-10 bg-popover"
           onClick={() => setSidebarOpen(!sidebarOpen)}
           aria-controls="map-sidebar"
           aria-expanded={sidebarOpen}
@@ -291,7 +292,7 @@ export function TrainsMapPage() {
           {sidebarOpen ? <PanelLeftClose className="max-md:-rotate-90" /> : <PanelLeftOpen className="max-md:-rotate-90" />}
         </Button>
         {!sidebarOpen && trains.data && (
-          <div className="absolute top-2 left-12 z-10 border pointer-coarse:left-14 border-ink bg-paper px-2 py-1 font-mono text-meta">
+          <div className="absolute top-2 left-12 z-10 border pointer-coarse:left-14 border-border bg-popover px-2 py-1 font-mono text-meta">
             {trains.data.summary.matched} trains · <FreshnessIndicator freshness={trains.data.freshness} compact className="inline-flex" />
           </div>
         )}
@@ -311,13 +312,13 @@ function Legend() {
   // Collapsed by default on small screens, where it would cover most of the map.
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches)
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="absolute bottom-2 left-2 z-10 border border-ink bg-paper font-mono text-meta">
+    <Collapsible open={open} onOpenChange={setOpen} className="absolute bottom-2 left-2 z-10 border border-border bg-popover text-popover-foreground font-mono text-meta">
       <CollapsibleTrigger
         render={<Button variant="ghost" size="xs" className="w-full justify-between gap-4 aria-expanded:bg-transparent" />}
       >
         Legend <span aria-hidden>{open ? '−' : '+'}</span>
       </CollapsibleTrigger>
-      <CollapsibleContent render={<ul className="space-y-1 border-t border-ink px-2 py-1.5" />}>
+      <CollapsibleContent render={<ul className="space-y-1 border-t border-border px-2 py-1.5" />}>
         {(['on_time', 'delayed', 'unknown', 'cancelled'] as const).map((s) => (
           <li key={s} className="flex items-center gap-2">
             <StatusGlyph status={s} /> {STATUS_LABEL[s]}
@@ -328,10 +329,10 @@ function Legend() {
           <StatusGlyph status="on_time" selected /> Selected
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="inline-block size-2.5 rounded-full border border-ink" /> Station
+          <span aria-hidden className="inline-block size-2.5 rounded-full border border-foreground" /> Station
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="inline-block h-0 w-3 border-t-2 border-dashed border-signal" /> Route (along track)
+          <RouteKey dashed /> Route (along track)
         </li>
       </CollapsibleContent>
     </Collapsible>
@@ -345,7 +346,7 @@ function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle; o
     <DetailsPanel label={`Train ${trainLabel(v.trainType, v.vehicleNumber)}`} testId="vehicle-panel" className="w-[300px]" onClose={onClose}>
       {(close) => (
         <>
-      <CardHeader className="border-b border-ink p-3">
+      <CardHeader className="border-b border-border p-3">
         <p className="label">{v.trainCategory ?? 'Train'} · {v.operator?.toUpperCase() ?? '—'}</p>
         <CardTitle className="font-pixel text-3xl leading-none">
           <h2>{trainLabel(v.trainType, v.vehicleNumber)}</h2>
@@ -357,14 +358,14 @@ function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle; o
           </Button>
         </CardAction>
       </CardHeader>
-      <dl className="grid grid-cols-2 border-b border-ink font-mono text-xs [&>div]:border-ink [&>div]:p-2.5 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+2)]:border-b">
+      <dl className="grid grid-cols-2 border-b border-border font-mono text-xs [&>div]:border-border [&>div]:p-2.5 [&>div:nth-child(odd)]:border-r [&>div:nth-child(-n+2)]:border-b">
         <div>
           <dt className="label">Speed</dt>
           <dd className="font-pixel text-2xl">{v.speedKmh ?? '—'}<span className="ml-1 font-mono text-meta">km/h</span></dd>
         </div>
         <div>
           <dt className="label">Delay</dt>
-          <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-signal-ink')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace(' min', 'm')}</dd>
+          <dd className={cn('font-pixel text-2xl', v.status === 'delayed' && 'text-status-delayed')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds).replace(' min', 'm')}</dd>
         </div>
         <div>
           <dt className="label">Status</dt>
@@ -381,16 +382,16 @@ function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle; o
         </p>
         <p className="text-muted-foreground">{formatCoord(v.latitude, v.longitude)}</p>
         <p className="text-muted-foreground">
-          Observed {formatClock(v.observedAt)} ({formatAge(v.observedAt, now)}){v.stale && <span className="text-ink"> · stale position</span>}
+          Observed {formatClock(v.observedAt)} ({formatAge(v.observedAt, now)}){v.stale && <span className="text-health-stale"> · stale position</span>}
         </p>
-        {routeShown === 'track' && <p className="text-muted-foreground">Orange dashes: scheduled route along the track.</p>}
+        {routeShown === 'track' && <p className="text-muted-foreground">Yellow dashes: scheduled route along the track.</p>}
         {routeShown === 'approximate' && (
-          <p className="text-muted-foreground">Orange dashes: scheduled route; parts without track data are drawn straight.</p>
+          <p className="text-muted-foreground">Yellow dashes: scheduled route; parts without track data are drawn straight.</p>
         )}
       </CardContent>
       {detailPath && (
-        <CardFooter className="grid grid-cols-2 border-ink bg-transparent p-0">
-          <Link to="/transport/trains/$date/$number" params={{ date: v.departureDate!, number: v.vehicleNumber }} className={buttonVariants({ size: 'sm', className: 'border-r-ink' })}>
+        <CardFooter className="grid grid-cols-2 border-border bg-transparent p-0">
+          <Link to="/transport/trains/$date/$number" params={{ date: v.departureDate!, number: v.vehicleNumber }} className={buttonVariants({ size: 'sm', className: 'border-r-border' })}>
             Timetable
           </Link>
           <Link to="/agent" search={{ path: detailPath }} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
@@ -410,7 +411,7 @@ function StationPanel({ code, name, onClose }: { code: string; name?: string; on
     <DetailsPanel label={`Station ${name ?? code}`} className="w-[300px]" onClose={onClose}>
       {(close) => (
         <>
-      <CardHeader className="border-b border-ink p-3">
+      <CardHeader className="border-b border-border p-3">
         <p className="label">Station · {code}</p>
         <CardTitle className="font-pixel text-2xl leading-none">
           <h2>{(name ?? code).replace(/ asema$/, '')}</h2>
@@ -427,7 +428,7 @@ function StationPanel({ code, name, onClose }: { code: string; name?: string; on
         {board.isError && <p className="font-mono text-xs">{board.error.message}</p>}
         <ul className="font-mono text-xs">
           {board.data?.data.departures.slice(0, 5).map((d) => (
-            <li key={d.trainId + d.scheduledAt} className="flex justify-between gap-2 border-b border-muted-ink/30 py-1">
+            <li key={d.trainId + d.scheduledAt} className="flex justify-between gap-2 border-b border-border-subtle py-1">
               <span>{formatTime(d.estimatedAt ?? d.scheduledAt)}</span>
               <span className="w-14 truncate">{d.commuterLine ?? trainLabel(d.trainType, d.trainNumber)}</span>
               <span className="flex-1 truncate">{stationName(d.destination)}</span>
@@ -436,7 +437,7 @@ function StationPanel({ code, name, onClose }: { code: string; name?: string; on
           {board.data && board.data.data.departures.length === 0 && <li className="py-1">No upcoming departures.</li>}
         </ul>
       </CardContent>
-      <CardFooter className="border-ink bg-transparent p-0">
+      <CardFooter className="border-border bg-transparent p-0">
         <Link to="/stations/$code" params={{ code }} className={buttonVariants({ size: 'sm', className: 'w-full' })}>
           Full departure board
         </Link>

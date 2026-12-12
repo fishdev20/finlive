@@ -12,8 +12,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { BBox, TransitVehicle } from '@shared/domain'
 import { cn } from '@/lib/utils'
+import { useTheme } from '@/lib/theme'
 import { addAttribution } from './attribution'
-import { BASEMAP_STYLE, COLORS, FINLAND_CENTER, paperize } from './map-style'
+import { BASEMAP_STYLE, FINLAND_CENTER, readMapColors, themeBasemap } from './map-style'
 import { addTransitImages } from './transit-sprites'
 import { vehicleFeatures } from './transit-features'
 
@@ -54,6 +55,24 @@ export interface TransitMapProps {
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+/** Every colour on the map, for the current theme: basemap, sprites and FinLive's own layers. */
+function applyTheme(map: MlMap) {
+  const c = readMapColors()
+  themeBasemap(map, c)
+  addTransitImages(map, c)
+  map.setPaintProperty('lines-secondary', 'line-color', c.line)
+  map.setPaintProperty('lines-casing', 'line-color', c.selectedEdge)
+  map.setPaintProperty('lines-primary', 'line-color', c.selected)
+  map.setPaintProperty('stops', 'circle-color', c.land)
+  map.setPaintProperty('stops', 'circle-stroke-color', c.ink)
+  map.setPaintProperty('point', 'circle-color', c.selected)
+  map.setPaintProperty('point', 'circle-stroke-color', c.selectedEdge)
+  for (const id of ['stop-labels', 'vehicle-labels']) {
+    map.setPaintProperty(id, 'text-color', c.ink)
+    map.setPaintProperty(id, 'text-halo-color', c.land)
+  }
+}
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function TransitMap({
@@ -78,6 +97,7 @@ export function TransitMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
   const [basemapError, setBasemapError] = useState(false)
   const handlers = useRef({ onSelectVehicle, onSelectStop, onViewportChange })
   useEffect(() => {
@@ -115,8 +135,7 @@ export function TransitMap({
     map.on('moveend', emitViewport)
 
     map.on('load', () => {
-      paperize(map)
-      addTransitImages(map)
+      addTransitImages(map, readMapColors())
       map.addSource('lines', { type: 'geojson', data: EMPTY })
       map.addSource('stops', { type: 'geojson', data: EMPTY })
       map.addSource('vehicles', { type: 'geojson', data: EMPTY })
@@ -128,7 +147,16 @@ export function TransitMap({
         source: 'lines',
         filter: ['!=', ['get', 'primary'], true],
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': COLORS.muted, 'line-width': 1.5, 'line-dasharray': [2, 1.5] },
+        paint: { 'line-width': 1.5, 'line-dasharray': [2, 1.5] },
+      })
+      // Black casing under the yellow line, so the route reads on a white map.
+      map.addLayer({
+        id: 'lines-casing',
+        type: 'line',
+        source: 'lines',
+        filter: ['==', ['get', 'primary'], true],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-width': 6 },
       })
       map.addLayer({
         id: 'lines-primary',
@@ -136,7 +164,7 @@ export function TransitMap({
         source: 'lines',
         filter: ['==', ['get', 'primary'], true],
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': COLORS.signal, 'line-width': 3 },
+        paint: { 'line-width': 3 },
       })
       map.addLayer({
         id: 'stops',
@@ -144,8 +172,6 @@ export function TransitMap({
         source: 'stops',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2, 15, 5],
-          'circle-color': COLORS.paper,
-          'circle-stroke-color': COLORS.ink,
           'circle-stroke-width': 1.2,
         },
       })
@@ -155,7 +181,7 @@ export function TransitMap({
         source: 'stops',
         minzoom: 13,
         layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top' },
-        paint: { 'text-color': COLORS.ink, 'text-halo-color': COLORS.paper, 'text-halo-width': 1.5 },
+        paint: { 'text-halo-width': 1.5 },
       })
       map.addLayer({
         id: 'heading',
@@ -183,11 +209,11 @@ export function TransitMap({
         source: 'vehicles',
         minzoom: 12.5,
         layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top' },
-        paint: { 'text-color': COLORS.ink, 'text-halo-color': COLORS.paper, 'text-halo-width': 2 },
+        paint: { 'text-halo-width': 2 },
       })
-      // The highlighted place (a stop): a signal circle, distinct from every vehicle shape. Drawn under vehicles.
+      // The highlighted place (a stop): a yellow circle, distinct from every vehicle shape. Drawn under vehicles.
       map.addLayer(
-        { id: 'point', type: 'circle', source: 'point', paint: { 'circle-radius': 7, 'circle-color': COLORS.signal, 'circle-stroke-color': COLORS.ink, 'circle-stroke-width': 2 } },
+        { id: 'point', type: 'circle', source: 'point', paint: { 'circle-radius': 7, 'circle-stroke-width': 2 } },
         'heading',
       )
 
@@ -209,6 +235,7 @@ export function TransitMap({
           map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''))
         }
       }
+      applyTheme(map)
       setReady(true)
       emitViewport()
     })
@@ -218,6 +245,13 @@ export function TransitMap({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Recolour in place on a theme change: the map, its position and its data stay.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    applyTheme(map)
+  }, [ready, theme])
 
   useEffect(() => {
     const map = mapRef.current
@@ -286,10 +320,10 @@ export function TransitMap({
   }, [ready, selectedId, lon, lat, follow])
 
   return (
-    <div className={cn('relative overflow-hidden bg-surface', className)}>
+    <div className={cn('relative overflow-hidden bg-muted', className)}>
       <div ref={containerRef} className="h-full w-full" aria-label={label} role="region" />
       {basemapError && (
-        <div className="absolute top-2 left-12 z-10 border border-ink bg-paper px-2 py-1 font-mono text-meta" role="status">
+        <div className="absolute top-2 left-12 z-10 border border-border bg-popover px-2 py-1 font-mono text-meta" role="status">
           Basemap unavailable — vehicle data is still listed.
         </div>
       )}
