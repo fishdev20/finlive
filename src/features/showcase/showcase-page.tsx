@@ -36,7 +36,7 @@ import { IdentityBadge, ModeGlyph, Warnings } from '@/features/transport/common'
 const COLORS: Array<[string, string[]]> = [
   ['Surfaces', ['background', 'card', 'popover', 'muted', 'accent', 'secondary']],
   ['Content', ['foreground', 'muted-foreground', 'border', 'border-subtle', 'input', 'ring']],
-  ['Brand and selection', ['primary', 'primary-foreground', 'hard-shadow']],
+  ['Brand and selection', ['primary', 'primary-foreground', 'inverse', 'inverse-foreground', 'hard-shadow']],
   ['Function', ['destructive', 'warning', 'success', 'info']],
   ['Service status', ['status-on-time', 'status-delayed', 'status-cancelled', 'status-unknown']],
   ['Provider health', ['health-ok', 'health-stale', 'health-error']],
@@ -44,7 +44,7 @@ const COLORS: Array<[string, string[]]> = [
   ['Sidebar', ['sidebar', 'sidebar-foreground', 'sidebar-primary', 'sidebar-accent', 'sidebar-border', 'sidebar-ring']],
   ['Map', ['map-land', 'map-area', 'map-water', 'map-road', 'map-building', 'map-line', 'map-label']],
 ]
-const VARIANTS = ['signal', 'default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] as const
+const VARIANTS = ['signal', 'default', 'outline', 'inverse', 'secondary', 'ghost', 'destructive', 'link'] as const
 const STATUSES: OperationalStatus[] = ['on_time', 'delayed', 'cancelled', 'unknown']
 const ICONS = { ArrowRight, Bus, Check, Copy, Crosshair, MapIcon, Pause, RefreshCw, Search, TrainFront, TriangleAlert, X }
 
@@ -150,6 +150,17 @@ export function ShowcasePage() {
         </Section>
 
         <Section index="05" title="Buttons">
+          {(['lg', 'default', 'sm'] as const).map((s) => (
+            <Row key={s}>
+              {(['default', 'outline', 'inverse'] as const).flatMap((v) =>
+                [true, false].map((raised) => (
+                  <Button key={`${v}-${raised}`} variant={v} size={s} raised={raised}>
+                    View trains
+                  </Button>
+                )),
+              )}
+            </Row>
+          ))}
           {VARIANTS.map((v) => (
             <Row key={v}>
               <span className="label w-24">{v}</span>

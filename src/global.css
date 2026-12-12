@@ -60,6 +60,8 @@
 @theme inline {
     /* Solid offset shadow for the main action on a page. Opt-in, never on panels. */
     --shadow-hard: 4px 4px 0 0 var(--hard-shadow);
+    --color-inverse: var(--inverse);
+    --color-inverse-foreground: var(--inverse-foreground);
     --color-border-subtle: var(--border-subtle);
     --color-destructive-foreground: var(--destructive-foreground);
     --color-warning: var(--warning);
@@ -158,6 +160,8 @@
     /* Additions to the shadcn set. */
     --border-subtle: #dbdbdd;
     --hard-shadow: #030303;
+    --inverse: #030303;
+    --inverse-foreground: #fdfdfd;
     --warning: #9c4a00;
     --warning-foreground: #fdfdfd;
     --success: #166534;
@@ -223,6 +227,8 @@
 
     --border-subtle: #3f3f46;
     --hard-shadow: #dbdbdd;
+    --inverse: #030303;
+    --inverse-foreground: #fdfdfd;
     --warning: #ff9f5a;
     --warning-foreground: #030303;
     --success: #6fcf8e;

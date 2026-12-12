@@ -307,7 +307,7 @@ export function TransportPage() {
                   onClick={() => select(v.id === selectedId ? null : v.id)}
                   aria-pressed={v.id === selectedId}
                   className={cn(
-                    'grid h-auto w-full grid-cols-[auto_5.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left normal-case tracking-normal pointer-coarse:min-h-11',
+                    'grid h-auto w-full grid-cols-[auto_5.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left font-mono font-normal normal-case tracking-normal pointer-coarse:min-h-11',
                     v.id === selectedId && 'bg-primary text-primary-foreground hover:bg-primary aria-pressed:bg-primary',
                   )}
                 >
@@ -522,7 +522,7 @@ function VehiclePanel({
           {routeShown && <p className="text-muted-foreground">Yellow line: this route in the vehicle’s direction (HSL shape).</p>}
         </CardContent>
         <CardFooter className="grid grid-cols-3 border-border bg-transparent p-0">
-          <Link to="/transport/vehicles/$id" params={{ id: v.id }} className={buttonVariants({ size: 'sm', className: 'border-r-border' })}>
+          <Link to="/transport/vehicles/$id" params={{ id: v.id }} className={buttonVariants({ size: 'sm', className: 'border border-r-border' })}>
             Details
           </Link>
           {v.rail ? (

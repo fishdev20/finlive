@@ -248,7 +248,7 @@ Nothing is deployed or merged as part of this work.
 | --- | --- | --- |
 | Typecheck, ESLint, production build | Pass | Pass |
 | Vitest, unit and integration | 216 passed, 5 skipped | 216 passed, 5 skipped |
-| Playwright | 40 passed | 85 passed: the 40 existing and 45 new |
+| Playwright | 40 passed | 92 passed: the 40 existing and 52 new |
 | `worker/`, `shared/`, `tests/` | | No changes |
 
 The 5 skipped tests are opt-in benchmarks and were skipped before too.
@@ -273,6 +273,8 @@ Two existing faults were found and fixed: focus rings were missing on most contr
 - **Warning** is `#9C4A00` in light mode, not `#9A3412`, which looked too close to the cancelled red. Contrast is 6.1:1 on white and 5.5:1 on muted.
 - **On time** is green in badges. The plan kept it neutral, but the approval asked for its own status colour. On the map it stays black or white.
 - **Soft shadows are switched off in the theme**, so components added later are flat as well.
+- **Buttons** were revised once the reference images arrived: 2px edges, bold sans labels, a black `inverse` variant, an optional `raised` shadow, and a main action that turns black with yellow in dark mode.
+- **Detail pages** have a back bar, added on request. It was not part of the plan.
 - **Code panels** use a grey surface in dark mode. Inverting them gave a large white block.
 
 ### Remaining fixed colours

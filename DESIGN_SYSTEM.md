@@ -12,7 +12,7 @@ Industrial minimalism: black structure on white (or the reverse), thin rectangle
 2. **Yellow means brand, primary action or selected.** Never delayed, never warning, never decoration.
 3. **Yellow is a fill with black on it.** On white its contrast is 1.4:1, so it cannot be text, a thin line or a focus ring there. Give it a black edge (`border-primary-foreground`).
 4. **Status is never colour alone.** It always has a label, a shape or a fill pattern as well.
-5. **Panels are flat.** One thin border, no shadow. `shadow-hard` is for the main action on a page.
+5. **Panels are flat.** One thin border, no shadow. `shadow-hard` is for buttons, mainly the main action on a page.
 6. **Corners are square.** A circle is used only where the shape has meaning: buses and stations.
 
 ## Colour
@@ -36,6 +36,7 @@ Additions to the shadcn set:
 | `warning`, `success`, `info`, `destructive-foreground` | Functional colours, each with a `-foreground` |
 | `status-on-time`, `status-delayed`, `status-cancelled`, `status-unknown` | Service status |
 | `health-ok`, `health-stale`, `health-error` | Provider and data freshness |
+| `inverse`, `inverse-foreground` | Black button, the same in both themes |
 | `hard-shadow` | Colour of `shadow-hard` |
 | `map-*` | Basemap colours |
 
@@ -48,8 +49,8 @@ Muted text is `#5F5F67` in light mode, not Grey. Grey on a muted surface is 4.28
 | Face | Use |
 | --- | --- |
 | Geist Pixel (`font-pixel`, `font-heading`) | Page and panel titles, large figures |
-| Geist Sans (`font-sans`) | Running text |
-| Geist Mono (`font-mono`) | Controls, tables, times, labels |
+| Geist Sans (`font-sans`) | Running text, button labels |
+| Geist Mono (`font-mono`) | Toggles, inputs, tables, times, labels |
 
 Sizes below body text: `text-meta` (11px) for hints and units, and the `.label` class for section and field names.
 
@@ -57,7 +58,8 @@ Sizes below body text: `text-meta` (11px) for hints and units, and the `.label` 
 
 | Component | Notes |
 | --- | --- |
-| Button | `default` is yellow. `signal` is the same with the hard shadow: use it once per page. Other variants are neutral. |
+| Button | Bold Geist Sans capitals. `default` (yellow), `outline` (page colour) and `inverse` (black with a yellow edge) have a 2px edge, and `raised` adds the hard shadow. `signal` is the main action, once per page: raised yellow in light mode, raised black with yellow in dark mode. Icon buttons keep a 1px edge to match toggles and inputs. |
+| Back bar | `BackBar` in the root layout. A route gets it by setting `staticData: { parent: '/routes' }`. It returns to the previous page in the app, or to the parent list when the page was opened directly. |
 | Toggle, Toggle Group | Pressed is solid foreground, not yellow, so filter bars stay calm |
 | Checkbox | Checked is yellow with a black tick |
 | Badge | Use `outline` for repeated metadata. `default` is yellow. |

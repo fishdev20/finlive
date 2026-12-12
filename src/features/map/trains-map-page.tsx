@@ -247,7 +247,7 @@ export function TrainsMapPage() {
                   onClick={() => selectTrain(v.id === selectedTrainId ? null : v.id)}
                   aria-pressed={v.id === selectedTrainId}
                   className={cn(
-                    'grid h-auto w-full grid-cols-[auto_4.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left normal-case tracking-normal pointer-coarse:min-h-11',
+                    'grid h-auto w-full grid-cols-[auto_4.5rem_1fr_auto] justify-stretch gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left font-mono font-normal normal-case tracking-normal pointer-coarse:min-h-11',
                     v.id === selectedTrainId && 'bg-primary text-primary-foreground hover:bg-primary aria-pressed:bg-primary',
                   )}
                 >
@@ -391,7 +391,7 @@ function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle; o
       </CardContent>
       {detailPath && (
         <CardFooter className="grid grid-cols-2 border-border bg-transparent p-0">
-          <Link to="/transport/trains/$date/$number" params={{ date: v.departureDate!, number: v.vehicleNumber }} className={buttonVariants({ size: 'sm', className: 'border-r-border' })}>
+          <Link to="/transport/trains/$date/$number" params={{ date: v.departureDate!, number: v.vehicleNumber }} className={buttonVariants({ size: 'sm', className: 'border border-r-border' })}>
             Timetable
           </Link>
           <Link to="/agent" search={{ path: detailPath }} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
@@ -438,7 +438,7 @@ function StationPanel({ code, name, onClose }: { code: string; name?: string; on
         </ul>
       </CardContent>
       <CardFooter className="border-border bg-transparent p-0">
-        <Link to="/stations/$code" params={{ code }} className={buttonVariants({ size: 'sm', className: 'w-full' })}>
+        <Link to="/stations/$code" params={{ code }} className={buttonVariants({ size: 'sm', className: 'w-full border' })}>
           Full departure board
         </Link>
       </CardFooter>
