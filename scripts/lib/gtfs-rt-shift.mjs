@@ -1,7 +1,7 @@
 /**
  * Moves a decoded GTFS-RT FeedMessage (plain object, longs as numbers) in time:
  * every POSIX timestamp and each trip's start date/time (GTFS service-day
- * semantics, Europe/Helsinki) by `deltaSeconds`. Used by the e2e fixture
+ * semantics, Europe/Helsinki) by `deltaSeconds`, or trip starts by `tripDeltaSeconds`. Used by the e2e fixture
  * server so HSL fixtures describe "now", like the shifted Digitraffic ones.
  */
 const tz = 'Europe/Helsinki'
@@ -34,20 +34,20 @@ function shiftTrip(t, deltaSeconds) {
   return { ...t, startDate: date, startTime: `${pad(Math.floor(secs / 3600))}:${pad(Math.floor((secs % 3600) / 60))}:${pad(secs % 60)}` }
 }
 
-export function shiftFeed(feed, deltaSeconds) {
+export function shiftFeed(feed, deltaSeconds, tripDeltaSeconds = deltaSeconds) {
   const sh = (s) => (typeof s === 'number' ? s + deltaSeconds : s)
   const stu = (x) => (x ? { ...x, ...(x.time !== undefined ? { time: sh(x.time) } : {}) } : x)
   return {
     header: { ...feed.header, timestamp: sh(feed.header.timestamp) },
     entity: feed.entity.map((e) => ({
       ...e,
-      ...(e.vehicle ? { vehicle: { ...e.vehicle, timestamp: sh(e.vehicle.timestamp), trip: shiftTrip(e.vehicle.trip, deltaSeconds) } } : {}),
+      ...(e.vehicle ? { vehicle: { ...e.vehicle, timestamp: sh(e.vehicle.timestamp), trip: shiftTrip(e.vehicle.trip, tripDeltaSeconds) } } : {}),
       ...(e.tripUpdate
         ? {
             tripUpdate: {
               ...e.tripUpdate,
               timestamp: sh(e.tripUpdate.timestamp),
-              trip: shiftTrip(e.tripUpdate.trip, deltaSeconds),
+              trip: shiftTrip(e.tripUpdate.trip, tripDeltaSeconds),
               stopTimeUpdate: (e.tripUpdate.stopTimeUpdate ?? []).map((s) => ({
                 ...s,
                 ...(s.arrival ? { arrival: stu(s.arrival) } : {}),
