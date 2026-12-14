@@ -8,9 +8,9 @@ Updated 2026-12-14. Check it against Git before you rely on it.
 | --- | --- |
 | Phase | Between Phase 2 and Phase 3. Phase 3 is not approved. |
 | Active specification | None |
-| Active task | None. The setup tasks are done, see [BACKLOG.md](tasks/BACKLOG.md) |
+| Active task | FIN-001, see [BACKLOG.md](tasks/BACKLOG.md#fin-001-merge-into-main) |
 | Branch | `chore/agent-environment`, from `feat/industrial-design-system` |
-| Commit | "Add shared agent environment", on top of `a221745` |
+| Commit | "Start FIN-001", on top of `afc7bdc` |
 | Working tree | Clean. The setup changed no application source. |
 
 ## Completed
@@ -20,9 +20,7 @@ Updated 2026-12-14. Check it against Git before you rely on it.
 
 ## Remaining
 
-- Push `chore/agent-environment`, once the user approves.
-- Bring the setup into `feat/industrial-design-system`.
-- Merge the feature branch into `main` (FIN-001).
+- Open and merge one pull request from `chore/agent-environment` into `main` (FIN-001). It includes the feature branch.
 
 ## Changed files
 
@@ -39,6 +37,7 @@ Updated 2026-12-14. Check it against Git before you rely on it.
 | --- | --- |
 | `pnpm check`, local, 2026-12-14 | 242 passed, 5 skipped |
 | CI on `feat/industrial-design-system`, `a221745` | Passed, browser tests included |
+| CI on `chore/agent-environment`, `afc7bdc` | Passed, 174 browser tests included |
 | Both agents tested on disposable copies | Passed, see [BACKLOG.md](tasks/BACKLOG.md#environment-setup) |
 | CI on `main`, `a0a0cfb` | **Failed:** 1 of 40 browser tests |
 
@@ -49,4 +48,4 @@ Updated 2026-12-14. Check it against Git before you rely on it.
 
 ## Next action
 
-**User:** approve pushing `chore/agent-environment`. Then start FIN-001 with the `next-task` skill.
+**Agent:** draft the pull request text with the `prepare-pr` skill. **User:** approve the text before anything is opened.

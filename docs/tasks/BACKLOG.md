@@ -12,13 +12,13 @@ The only place for task status. Requirements and acceptance criteria live in the
 
 ## Active task
 
-None.
+FIN-001.
 
 ## Tasks
 
 | ID | Epic | Objective | Depends on | Priority | Estimate | Status | Owner / branch | Files | Specification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FIN-001 | Release | Merge the industrial design branch into `main` | ENV-11 | P1 | 60 min | BACKLOG | – | – | – |
+| FIN-001 | Release | Merge the design, Phase 2 and agent setup work into `main` | ENV-11 | P1 | 60 min | IN_PROGRESS | User / `chore/agent-environment` | – | [Details](#fin-001-merge-into-main) |
 | FIN-002 | Release | Deploy for the first time and measure CPU and cache hits | FIN-001, user authorization | P1 | To be split | BACKLOG | – | – | – |
 | FIN-003 | Map performance | Send the map less data | FIN-002 | P1 | To be split | BACKLOG | – | – | [ADR 0007](../decisions/0007-compact-map-payload.md) |
 | FIN-004 | Reliability | Remember a failed HSL feed | FIN-002 | P2 | To be split | BACKLOG | – | – | [ADR 0008](../decisions/0008-remember-hsl-failures.md) |
@@ -39,6 +39,18 @@ FIN-002 needs the user's authorization to deploy. FIN-003 to FIN-005 are Phase 3
 - Verify with:
 - Evidence: command, result, date, commit
 ```
+
+### FIN-001 Merge into main
+
+- Objective: bring `main` up to date through one pull request from `chore/agent-environment`, which contains `feat/industrial-design-system`.
+- Files: none. A code change found to be necessary gets its own task.
+- Acceptance criteria:
+  - The pull request text describes the whole diff against `main`, and the user has approved it.
+  - CI passes on the pull request.
+  - The user merges it.
+  - CI passes on `main`, including "a merged commuter train shows both provider records", which fails there today.
+- Verify with: `pnpm check`, `pnpm build` and the CI result
+- Evidence so far: CI passed on `afc7bdc`, 174 browser tests included (2026-12-14)
 
 ## Environment setup
 
