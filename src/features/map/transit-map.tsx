@@ -12,8 +12,10 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { BBox, TransitVehicle } from '@shared/domain'
 import { cn } from '@/lib/utils'
+import { useTheme } from '@/lib/theme'
+import { MapSkeleton } from '@/components/skeletons'
 import { addAttribution } from './attribution'
-import { BASEMAP_STYLE, COLORS, FINLAND_CENTER, paperize } from './map-style'
+import { BASEMAP_STYLE, FINLAND_CENTER, readMapColors, themeBasemap } from './map-style'
 import { addTransitImages } from './transit-sprites'
 import { vehicleFeatures } from './transit-features'
 
@@ -38,13 +40,19 @@ export interface TransitMapProps {
   follow?: boolean
   /** Route geometry: one or more lines; the first is drawn emphasised. */
   lines?: LonLat[][] | null
+  /** The lines were inferred by FinLive rather than published by an operator: drawn dashed. */
+  linesInferred?: boolean
   stops?: MapStop[] | null
+  /** Stops named by a service alert: a warning marker at every zoom. */
+  alertStops?: MapStop[] | null
+  /** Routes affected by the chosen service alert. */
+  alertLines?: LonLat[][] | null
   onSelectStop?: (id: string) => void
   /** Single highlighted point (stop and vehicle pages). */
   point?: { longitude: number; latitude: number } | null
   /** Fit the view to these coordinates once, when they first arrive. */
   fitTo?: LonLat[] | null
-  onViewportChange?: (bbox: BBox) => void
+  onViewportChange?: (bbox: BBox, zoom: number) => void
   interactive?: boolean
   fullscreenContainer?: React.RefObject<HTMLElement | null>
   initialCenter?: LonLat
@@ -54,6 +62,30 @@ export interface TransitMapProps {
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+/** Every colour on the map, for the current theme: basemap, sprites and FinLive's own layers. */
+function applyTheme(map: MlMap) {
+  const c = readMapColors()
+  themeBasemap(map, c)
+  addTransitImages(map, c)
+  map.setPaintProperty('lines-secondary', 'line-color', c.line)
+  map.setPaintProperty('alert-lines', 'line-color', c.delayed)
+  map.setPaintProperty('lines-casing', 'line-color', c.selectedEdge)
+  map.setPaintProperty('lines-primary', 'line-color', c.selected)
+  map.setPaintProperty('stops', 'circle-color', c.land)
+  map.setPaintProperty('stops', 'circle-stroke-color', c.ink)
+  map.setPaintProperty('point', 'circle-color', c.selected)
+  map.setPaintProperty('point', 'circle-stroke-color', c.selectedEdge)
+  for (const id of ['stop-labels', 'alert-stop-labels', 'vehicle-labels']) {
+    map.setPaintProperty(id, 'text-color', c.ink)
+    map.setPaintProperty(id, 'text-halo-color', c.land)
+  }
+}
+
+const stopFeatures = (stops: MapStop[] | null): GeoJSON.FeatureCollection => ({
+  type: 'FeatureCollection',
+  features: (stops ?? []).map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.longitude, s.latitude] }, properties: { id: s.id, name: s.name } })),
+})
+
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function TransitMap({
@@ -63,7 +95,10 @@ export function TransitMap({
   onSelectVehicle,
   follow = false,
   lines = null,
+  linesInferred = false,
   stops = null,
+  alertStops = null,
+  alertLines = null,
   onSelectStop,
   point = null,
   fitTo = null,
@@ -78,6 +113,7 @@ export function TransitMap({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
+  const theme = useTheme()
   const [basemapError, setBasemapError] = useState(false)
   const handlers = useRef({ onSelectVehicle, onSelectStop, onViewportChange })
   useEffect(() => {
@@ -110,25 +146,42 @@ export function TransitMap({
     })
     const emitViewport = () => {
       const b = map.getBounds()
-      handlers.current.onViewportChange?.({ minLon: b.getWest(), minLat: b.getSouth(), maxLon: b.getEast(), maxLat: b.getNorth() })
+      handlers.current.onViewportChange?.({ minLon: b.getWest(), minLat: b.getSouth(), maxLon: b.getEast(), maxLat: b.getNorth() }, map.getZoom())
     }
     map.on('moveend', emitViewport)
 
     map.on('load', () => {
-      paperize(map)
-      addTransitImages(map)
+      addTransitImages(map, readMapColors())
       map.addSource('lines', { type: 'geojson', data: EMPTY })
+      map.addSource('alert-lines', { type: 'geojson', data: EMPTY })
+      map.addSource('alert-stops', { type: 'geojson', data: EMPTY })
       map.addSource('stops', { type: 'geojson', data: EMPTY })
       map.addSource('vehicles', { type: 'geojson', data: EMPTY })
       map.addSource('point', { type: 'geojson', data: EMPTY })
 
+      map.addLayer({
+        id: 'alert-lines',
+        type: 'line',
+        source: 'alert-lines',
+        layout: { 'line-join': 'round' },
+        paint: { 'line-width': 3, 'line-opacity': 0.75 },
+      })
       map.addLayer({
         id: 'lines-secondary',
         type: 'line',
         source: 'lines',
         filter: ['!=', ['get', 'primary'], true],
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': COLORS.muted, 'line-width': 1.5, 'line-dasharray': [2, 1.5] },
+        paint: { 'line-width': 1.5, 'line-dasharray': [2, 1.5] },
+      })
+      // Black casing under the yellow line, so the route reads on a white map.
+      map.addLayer({
+        id: 'lines-casing',
+        type: 'line',
+        source: 'lines',
+        filter: ['==', ['get', 'primary'], true],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-width': 6 },
       })
       map.addLayer({
         id: 'lines-primary',
@@ -136,7 +189,7 @@ export function TransitMap({
         source: 'lines',
         filter: ['==', ['get', 'primary'], true],
         layout: { 'line-join': 'round' },
-        paint: { 'line-color': COLORS.signal, 'line-width': 3 },
+        paint: { 'line-width': 3 },
       })
       map.addLayer({
         id: 'stops',
@@ -144,8 +197,6 @@ export function TransitMap({
         source: 'stops',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2, 15, 5],
-          'circle-color': COLORS.paper,
-          'circle-stroke-color': COLORS.ink,
           'circle-stroke-width': 1.2,
         },
       })
@@ -155,7 +206,21 @@ export function TransitMap({
         source: 'stops',
         minzoom: 13,
         layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top' },
-        paint: { 'text-color': COLORS.ink, 'text-halo-color': COLORS.paper, 'text-halo-width': 1.5 },
+        paint: { 'text-halo-width': 1.5 },
+      })
+      map.addLayer({
+        id: 'alert-stops',
+        type: 'symbol',
+        source: 'alert-stops',
+        layout: { 'icon-image': 'alert', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+      })
+      map.addLayer({
+        id: 'alert-stop-labels',
+        type: 'symbol',
+        source: 'alert-stops',
+        minzoom: 11,
+        layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top' },
+        paint: { 'text-halo-width': 1.5 },
       })
       map.addLayer({
         id: 'heading',
@@ -183,11 +248,11 @@ export function TransitMap({
         source: 'vehicles',
         minzoom: 12.5,
         layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.1], 'text-anchor': 'top' },
-        paint: { 'text-color': COLORS.ink, 'text-halo-color': COLORS.paper, 'text-halo-width': 2 },
+        paint: { 'text-halo-width': 2 },
       })
-      // The highlighted place (a stop): a signal circle, distinct from every vehicle shape. Drawn under vehicles.
+      // The highlighted place (a stop): a yellow circle, distinct from every vehicle shape. Drawn under vehicles.
       map.addLayer(
-        { id: 'point', type: 'circle', source: 'point', paint: { 'circle-radius': 7, 'circle-color': COLORS.signal, 'circle-stroke-color': COLORS.ink, 'circle-stroke-width': 2 } },
+        { id: 'point', type: 'circle', source: 'point', paint: { 'circle-radius': 7, 'circle-stroke-width': 2 } },
         'heading',
       )
 
@@ -196,19 +261,22 @@ export function TransitMap({
           const id = e.features?.[0]?.properties?.id as string | undefined
           if (id) handlers.current.onSelectVehicle?.(id)
         })
-        map.on('click', 'stops', (e) => {
-          if (map.queryRenderedFeatures(e.point, { layers: ['vehicles'] }).length) return
-          const id = e.features?.[0]?.properties?.id as string | undefined
-          if (id) handlers.current.onSelectStop?.(id)
-        })
+        for (const layer of ['stops', 'alert-stops']) {
+          map.on('click', layer, (e) => {
+            if (map.queryRenderedFeatures(e.point, { layers: ['vehicles'] }).length) return
+            const id = e.features?.[0]?.properties?.id as string | undefined
+            if (id) handlers.current.onSelectStop?.(id)
+          })
+        }
         map.on('click', (e) => {
-          if (!map.queryRenderedFeatures(e.point, { layers: ['vehicles', 'stops'] }).length) handlers.current.onSelectVehicle?.(null)
+          if (!map.queryRenderedFeatures(e.point, { layers: ['vehicles', 'stops', 'alert-stops'] }).length) handlers.current.onSelectVehicle?.(null)
         })
-        for (const layer of ['vehicles', 'stops']) {
+        for (const layer of ['vehicles', 'stops', 'alert-stops']) {
           map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'))
           map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''))
         }
       }
+      applyTheme(map)
       setReady(true)
       emitViewport()
     })
@@ -218,6 +286,13 @@ export function TransitMap({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Recolour in place on a theme change: the map, its position and its data stay.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    applyTheme(map)
+  }, [ready, theme])
 
   useEffect(() => {
     const map = mapRef.current
@@ -247,11 +322,29 @@ export function TransitMap({
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return
-    ;(map.getSource('stops') as GeoJSONSource).setData({
+    map.setPaintProperty('lines-primary', 'line-dasharray', linesInferred ? [2, 1] : undefined)
+  }, [ready, linesInferred])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    ;(map.getSource('alert-lines') as GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: (stops ?? []).map((s) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.longitude, s.latitude] }, properties: { id: s.id, name: s.name } })),
+      features: (alertLines ?? []).map((coordinates) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: {} })),
     })
+  }, [ready, alertLines])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    ;(map.getSource('stops') as GeoJSONSource).setData(stopFeatures(stops))
   }, [ready, stops])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    ;(map.getSource('alert-stops') as GeoJSONSource).setData(stopFeatures(alertStops))
+  }, [ready, alertStops])
 
   useEffect(() => {
     const map = mapRef.current
@@ -273,12 +366,16 @@ export function TransitMap({
   }, [ready, fitKey])
 
   // Bring the selected vehicle into view; with follow, keep it centred.
+  const broughtIntoView = useRef<string | null>(null)
   const selected = vehicles?.find((v) => v.id === selectedId)
   const lon = selected?.longitude ?? null
   const lat = selected?.latitude ?? null
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map || lon === null || lat === null) return
+    // Without follow this happens once per selection, so the user (or a chosen alert) can move the map away.
+    if (!follow && broughtIntoView.current === selectedId) return
+    broughtIntoView.current = selectedId
     if (!follow && map.getBounds().contains([lon, lat])) return
     const target = { center: [lon, lat] as LonLat, zoom: Math.max(map.getZoom(), follow ? 13 : 11) }
     if (reducedMotion()) map.jumpTo(target)
@@ -286,10 +383,11 @@ export function TransitMap({
   }, [ready, selectedId, lon, lat, follow])
 
   return (
-    <div className={cn('relative overflow-hidden bg-surface', className)}>
+    <div className={cn('relative overflow-hidden bg-muted', className)}>
       <div ref={containerRef} className="h-full w-full" aria-label={label} role="region" />
+      {!ready && <MapSkeleton failed={basemapError} />}
       {basemapError && (
-        <div className="absolute top-2 left-12 z-10 border border-ink bg-paper px-2 py-1 font-mono text-meta" role="status">
+        <div className="absolute top-2 left-12 z-10 border border-border bg-popover px-2 py-1 font-mono text-meta" role="status">
           Basemap unavailable — vehicle data is still listed.
         </div>
       )}

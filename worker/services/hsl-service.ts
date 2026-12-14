@@ -6,11 +6,11 @@
  * trip summaries and any per-stop scan within its TTL share one download;
  * only the small normalized results go to the shared (L2) cache.
  */
-import type { Departure, ServiceAlert, TransitVehicle } from '@shared/domain'
+import type { DataSourceStatus, Departure, ServiceAlert, TransitVehicle } from '@shared/domain'
 import type { Snapshot, SnapshotCache } from '../cache/cache'
 import { UpstreamError } from '../providers/http'
 import type { HslRealtime, HslFeed } from '../providers/hsl/client'
-import { FeedDecodeError, parseServiceAlerts, parseStopTimes, parseTripSummaries, parseVehiclePositions, type Parsed, type RawAlert, type RawStopTime, type RawTripSummary, type RawVehiclePosition } from '../providers/hsl/gtfs-rt'
+import { FeedDecodeError, parseServiceAlerts, parseStopTimes, parseTripStops, parseTripSummaries, parseVehiclePositions, type Parsed, type RawAlert, type RawStopTime, type RawTripStop, type RawTripSummary, type RawVehiclePosition } from '../providers/hsl/gtfs-rt'
 import { toDeparture, toServiceAlert, toTransitVehicle, tripKey } from '../providers/hsl/adapter'
 import { HSL_STATIC, fromHslId } from '../providers/hsl/static'
 import type { GraphQLClient } from '../providers/digitransit/client'
@@ -18,6 +18,10 @@ import { fetchStopDepartures } from '../providers/digitransit/departures'
 import { SOURCES, errorMessage, type SourceOutcome } from './sources'
 
 const RAW_TRIP_UPDATES = { key: 'hsl.raw.trip-updates', policy: { ttlSeconds: 15, staleSeconds: 45 } }
+
+/** What happened the last time Digitransit was asked, shared by the isolate's requests for a while. */
+const DIGITRANSIT_STATUS = { key: 'digitransit.last-request', seconds: 900 }
+export type DigitransitStatus = Pick<DataSourceStatus, 'state' | 'fetchedAt' | 'records' | 'rejectedRecords' | 'error'>
 
 export interface HslVehiclesResult {
   vehicles: TransitVehicle[]
@@ -59,6 +63,30 @@ export class HslService {
       }
       throw e
     }
+  }
+
+  clock() {
+    return this.now()
+  }
+
+  private rememberDigitransit(status: DigitransitStatus) {
+    return this.cache.mark(DIGITRANSIT_STATUS.key, JSON.stringify(status), DIGITRANSIT_STATUS.seconds)
+  }
+
+  /** The outcome of the last Digitransit request, or null when there was none in the last 15 minutes. Never sends a request. */
+  async digitransitStatus(): Promise<DigitransitStatus | null> {
+    const last = await this.cache.peek(DIGITRANSIT_STATUS.key)
+    return last ? (JSON.parse(last) as DigitransitStatus) : null
+  }
+
+  /** Stops of the vehicle's trip; null when the vehicle's trip cannot be identified. */
+  async tripStops(v: TransitVehicle): Promise<Snapshot<Parsed<RawTripStop>> | null> {
+    const routeId = v.routeId ? fromHslId(v.routeId) : null
+    const { directionId, startDate, startTime } = v.trip ?? { directionId: null, startDate: null, startTime: null }
+    const trip = { routeId, directionId, startDate: startDate?.replaceAll('-', '') ?? null, startTime }
+    const key = tripKey(trip)
+    if (!key) return null
+    return this.cache.get<Parsed<RawTripStop>>(`${SOURCES.hslTripStops.id}:${key}`, SOURCES.hslTripStops.policy, async () => parseTripStops((await this.rawTripUpdates()).value, trip as Parameters<typeof parseTripStops>[1]))
   }
 
   private rawTripUpdates() {
@@ -123,11 +151,16 @@ export class HslService {
         const snap = await this.cache.get(`${SOURCES.digitransitDepartures.id}:${gtfsId}:${limit}`, SOURCES.digitransitDepartures.policy, () =>
           fetchStopDepartures(this.digitransit!, gtfsId, limit, stop),
         )
+        // A cache hit says nothing new about the provider; a refresh, or a failed one behind a stale answer, does.
+        if (snap.stale || snap.ageSeconds === 0) {
+          await this.rememberDigitransit({ state: snap.stale ? 'stale' : 'ok', fetchedAt: snap.fetchedAt, records: snap.value.departures.length, rejectedRecords: snap.value.rejected, error: snap.error })
+        }
         if (snap.value.partial) warnings.push(`Digitransit returned a partial response: ${snap.value.errors.join('; ')}`)
         if (snap.value.rejected) warnings.push(`${snap.value.rejected} Digitransit departure record(s) failed validation and were dropped.`)
         return { departures: snap.value.departures, outcomes: [{ id: SOURCES.digitransitDepartures.id, snapshot: snap }], warnings }
       } catch (e) {
         outcomes.push({ id: SOURCES.digitransitDepartures.id, snapshot: null, error: errorMessage(e) })
+        await this.rememberDigitransit({ state: 'error', fetchedAt: null, records: null, rejectedRecords: null, error: errorMessage(e) })
         warnings.push(`Digitransit is unavailable (${errorMessage(e)}); showing HSL trip-update predictions without scheduled times or delays.`)
       }
     } else {

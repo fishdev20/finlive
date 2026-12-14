@@ -7,12 +7,14 @@ import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ErrorState, PixelLoader, SectionLabel } from '@/components/status'
+import { ErrorState, SectionLabel } from '@/components/status'
+import { InspectorSkeleton } from '@/components/skeletons'
 import { REPRESENTATIONS, REP_KEYS, inspect, isAllowedPath, measureHumanPath, type HumanPathCost, type InspectResult, type Rep } from './inspector'
 import { MarkdownPreview } from './markdown-preview'
 import { JsonTree } from './json-tree'
@@ -76,7 +78,7 @@ export function AgentPage() {
 
   return (
     <>
-      <header className="border-b border-ink p-4 sm:p-8">
+      <header className="border-b border-border p-4 sm:p-8">
         <p className="label">HTTP representation inspector</p>
         <h1 className="mt-2 font-pixel text-5xl leading-none sm:text-6xl">Agent inspector</h1>
         <p className="mt-4 max-w-2xl text-sm">
@@ -86,12 +88,12 @@ export function AgentPage() {
 
       <div className="grid lg:grid-cols-12">
         {/* Controls */}
-        <section aria-label="Request" className="border-b border-ink p-4 sm:p-6 lg:col-span-4 lg:border-r lg:border-b-0">
+        <section aria-label="Request" className="border-b border-border p-4 sm:p-6 lg:col-span-4 lg:border-r lg:border-b-0">
           <SectionLabel index="01">Resource</SectionLabel>
           <ToggleGroup
             orientation="vertical"
             spacing={0}
-            className="mt-3 w-full border border-ink"
+            className="mt-3 w-full border border-border"
             aria-label="Preset resources"
             value={presets.some((p) => p.path === path) ? [path] : []}
             onValueChange={([p]) => p && choosePath(p as string)}
@@ -100,7 +102,7 @@ export function AgentPage() {
               <ToggleGroupItem
                 key={p.path}
                 value={p.path}
-                className="h-auto w-full justify-between gap-2 border-b border-ink px-3 py-2 text-left pointer-coarse:h-auto pointer-coarse:min-h-11 normal-case tracking-normal last:border-b-0"
+                className="h-auto w-full justify-between gap-2 border-b border-border px-3 py-2 text-left pointer-coarse:h-auto pointer-coarse:min-h-11 normal-case tracking-normal last:border-b-0"
               >
                 <span>{p.label}</span>
                 <span className="min-w-0 truncate opacity-60">{p.path}</span>
@@ -114,7 +116,7 @@ export function AgentPage() {
               if (draftValid) choosePath(draft)
             }}
           >
-            <Label className="label" htmlFor="custom-path">
+            <Label className="text-caption text-muted-foreground uppercase" htmlFor="custom-path">
               Custom path
             </Label>
             <div className="flex">
@@ -126,19 +128,19 @@ export function AgentPage() {
                 aria-describedby="path-help"
                 className="h-9 flex-1 pointer-coarse:h-10"
               />
-              <Button type="submit" disabled={!draftValid} className="border border-l-0 border-ink">
+              <Button type="submit" disabled={!draftValid} className="border border-l-0 border-input">
                 Use
               </Button>
             </div>
             <p id="path-help" className="font-mono text-meta text-muted-foreground">
-              {draftValid ? 'Same-origin public resource' : 'Not allowed: use /, /network, /docs, /transport/trains[?…], /transport/trains/{date}/{n}, /stations/{code}.'}
+              {draftValid ? 'Same-origin public resource' : 'Not allowed: use a public page such as /transport[?…], /transport/vehicles/{id}, /routes/{id}, /stops/{id}, /disruptions, /network or /stations/{code}.'}
             </p>
           </form>
 
           <SectionLabel index="02" className="mt-6">Representation</SectionLabel>
           <ToggleGroup
             spacing={0}
-            className="mt-3 grid w-full grid-cols-3 border border-ink"
+            className="mt-3 grid w-full grid-cols-3 border border-border"
             aria-label="Accept header"
             disabled={compare}
             value={compare ? [] : [rep]}
@@ -149,7 +151,7 @@ export function AgentPage() {
             }}
           >
             {REP_KEYS.map((r) => (
-              <ToggleGroupItem key={r} value={r} className="h-9 border-ink not-last:border-r">
+              <ToggleGroupItem key={r} value={r} className="h-9 border-border not-last:border-r">
                 {REPRESENTATIONS[r].label}
               </ToggleGroupItem>
             ))}
@@ -176,14 +178,14 @@ export function AgentPage() {
         <section aria-label="Response" aria-live="polite" className="min-w-0 p-4 sm:p-6 lg:col-span-8">
           {!compare && (
             <>
-              {single.isPending && <PixelLoader label="Requesting" />}
+              {single.isPending && <InspectorSkeleton />}
               {single.isError && <ErrorState error={single.error} onRetry={() => run()} />}
               {single.data && <SingleResult result={single.data} />}
             </>
           )}
           {compare && (
             <>
-              {all.isPending && <PixelLoader label="Requesting three representations" />}
+              {all.isPending && <InspectorSkeleton label="Requesting three representations" compare />}
               {all.isError && <ErrorState error={all.error} onRetry={() => run()} />}
               {all.data && <Comparison results={all.data.results} human={all.data.human} />}
             </>
@@ -195,28 +197,29 @@ export function AgentPage() {
 }
 
 /** Tab triggers as ink cells: the selected one is solid ink, no underline. */
-const TAB = 'h-8 flex-none border-y-0 border-l-0 border-r-ink px-3 after:hidden hover:text-ink data-active:bg-ink! data-active:text-paper!'
+const TAB = 'h-8 flex-none border-y-0 border-l-0 border-r-border px-3 after:hidden hover:text-foreground data-active:bg-foreground! data-active:text-background!'
 
 function Meta({ r }: { r: InspectResult }) {
   const rows: [string, React.ReactNode][] = [
     ['Request', <span key="u" className="break-all">{r.method} {r.url}</span>],
     ['Accept', r.accept],
-    ['Status', <span key="s" className={cn(r.status >= 400 && 'text-signal-ink')}>{r.status} {r.statusText}</span>],
+    ['Status', <span key="s" className={cn(r.status >= 400 && 'text-destructive')}>{r.status} {r.statusText}</span>],
     ['Content-Type', r.contentType ?? '—'],
     ['Vary', r.vary ?? '—'],
     ['Duration', `${r.durationMs.toFixed(0)} ms`],
     ['Body size', `${formatBytes(r.bytes)}${r.transferBytes ? ` (${formatBytes(r.transferBytes)} on the wire)` : ''}`],
     ['Records', r.records ?? '—'],
     ['Data freshness', r.freshness ?? '—'],
+    ['Applied filters', <Filters key="f" r={r} />],
     ['Tokens (est.)', `≈ ${r.estimatedTokens.toLocaleString('en')}`],
   ]
   return (
-    <div className="border border-ink" data-testid="response-meta">
+    <div className="border border-border" data-testid="response-meta">
       <Table>
         <TableBody>
           {rows.map(([k, v]) => (
-            <TableRow key={k} className="border-ink hover:bg-transparent">
-              <TableHead scope="row" className="h-auto w-[8.5rem] border-r border-ink py-1.5">
+            <TableRow key={k} className="border-border hover:bg-transparent">
+              <TableHead scope="row" className="h-auto w-[8.5rem] border-r border-border py-1.5">
                 {k}
               </TableHead>
               <TableCell className="whitespace-normal">{v}</TableCell>
@@ -228,14 +231,43 @@ function Meta({ r }: { r: InspectResult }) {
   )
 }
 
+function Filters({ r }: { r: InspectResult }) {
+  if (r.filters === null) return <>{r.rep === 'html' && r.status < 400 ? 'in later API calls' : '—'}</>
+  if (!r.filters.length) return <>none</>
+  return <span className="break-all">{r.filters.map(([k, v]) => `${k}=${v}`).join(' · ')}</span>
+}
+
+function Headers({ r }: { r: InspectResult }) {
+  return (
+    <Collapsible className="border border-border" data-testid="response-headers">
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group/headers w-full justify-between border-0 px-3 aria-expanded:bg-transparent" />}>
+        Response headers ({r.headers.length})
+        <span aria-hidden className="group-aria-expanded/headers:hidden">+</span>
+        <span aria-hidden className="hidden group-aria-expanded/headers:inline">−</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="border-t border-border">
+        <dl className="grid gap-x-4 gap-y-1 p-3 font-mono text-meta sm:grid-cols-[12rem_1fr]">
+          {r.headers.map(([name, value]) => (
+            <div key={name} className="contents">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className="break-all max-sm:mb-1">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 function SingleResult({ result: r }: { result: InspectResult }) {
   const canPreview = r.rep !== 'html' && r.status < 500
   const [view, setView] = useState<'raw' | 'preview'>(canPreview ? 'preview' : 'raw')
   return (
     <div className="space-y-4">
       <Meta r={r} />
-      <Tabs value={view} onValueChange={(v) => setView(v as 'raw' | 'preview')} className="gap-0 border border-ink">
-        <div className="flex items-center justify-between border-b border-ink">
+      <Headers r={r} />
+      <Tabs value={view} onValueChange={(v) => setView(v as 'raw' | 'preview')} className="gap-0 border border-border">
+        <div className="flex items-center justify-between border-b border-border">
           <TabsList variant="line" aria-label="Body view" className="h-auto gap-0 p-0">
             {(['preview', 'raw'] as const).map((v) => (
               <TabsTrigger key={v} value={v} disabled={v === 'preview' && !canPreview} className={TAB}>
@@ -317,7 +349,7 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col">Same URL: {results[0]?.url}</TableHead>
             {results.map((r) => (
-              <TableHead key={r.rep} scope="col" className="text-ink">
+              <TableHead key={r.rep} scope="col" className="text-foreground">
                 {REPRESENTATIONS[r.rep].label}
               </TableHead>
             ))}
@@ -330,6 +362,8 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
           {metric('Duration', (r) => `${r.durationMs.toFixed(0)} ms`)}
           {metric('Body', (r) => formatBytes(r.bytes))}
           {metric('Records', (r) => r.records ?? (r.rep === 'html' ? 'in later API calls' : '—'))}
+          {metric('Data freshness', (r) => r.freshness ?? (r.rep === 'html' ? 'in later API calls' : '—'))}
+          {metric('Applied filters', (r) => <Filters r={r} />)}
           {metric('Tokens (est.)', (r) => `≈ ${r.estimatedTokens.toLocaleString('en')}`)}
         </TableBody>
       </Table>
@@ -357,7 +391,7 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
                 <TableCell className="text-right tabular-nums">{formatBytes(a.bytes)}</TableCell>
               </TableRow>
             ))}
-            <TableRow className="border-b border-ink font-medium">
+            <TableRow className="border-b border-border font-medium">
               <TableCell>Total (uncompressed)</TableCell>
               <TableCell className="text-right tabular-nums">{formatBytes(human.totalBytes)}</TableCell>
             </TableRow>
@@ -368,8 +402,8 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
         </p>
       </div>
 
-      <Tabs value={open} onValueChange={(v) => setOpen(v as Rep)} className="gap-0 border border-ink">
-        <TabsList variant="line" aria-label="Response body" className="h-auto w-full justify-start gap-0 border-b border-ink p-0">
+      <Tabs value={open} onValueChange={(v) => setOpen(v as Rep)} className="gap-0 border border-border">
+        <TabsList variant="line" aria-label="Response body" className="h-auto w-full justify-start gap-0 border-b border-border p-0">
           {results.map((r) => (
             <TabsTrigger key={r.rep} value={r.rep} className={TAB}>
               {REPRESENTATIONS[r.rep].label}
@@ -378,7 +412,8 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
         </TabsList>
         {results.map((r) => (
           <TabsContent key={r.rep} value={r.rep}>
-            <pre className="max-h-[50svh] overflow-auto p-3 font-mono text-meta leading-relaxed break-all whitespace-pre-wrap">{r.body}</pre>
+            <Headers r={r} />
+            <pre tabIndex={0} className="max-h-[50svh] overflow-auto p-3 font-mono text-meta leading-relaxed break-all whitespace-pre-wrap">{r.body}</pre>
           </TabsContent>
         ))}
       </Tabs>

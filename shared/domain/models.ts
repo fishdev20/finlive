@@ -152,8 +152,11 @@ export const StationBoard = z.object({
 })
 export type StationBoard = z.infer<typeof StationBoard>
 
-/** `disabled`: an optional source that is not configured (e.g. no API key). */
-export const SourceState = z.enum(['ok', 'stale', 'error', 'disabled'])
+/**
+ * `disabled`: an optional source that is not configured (e.g. no API key).
+ * `idle`: configured, but not requested recently, so nothing is known about it.
+ */
+export const SourceState = z.enum(['ok', 'stale', 'error', 'disabled', 'idle'])
 
 export const DataSourceStatus = z.object({
   id: z.string(),

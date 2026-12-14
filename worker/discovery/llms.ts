@@ -36,7 +36,7 @@ Example: \`curl -H "Accept: application/json" "${origin}/transport?mode=tram&lim
 - [Docs](${origin}/docs): Markdown → this file, JSON → OpenAPI
 - [All live vehicles](${origin}/transport): every mode and provider, filterable (vehicle filters below)
 - Mode presets: [${origin}/transport/buses](${origin}/transport/buses), /transport/trams, /transport/metro, /transport/ferries (HSL; the mode is fixed)
-- [Vehicle](${origin}/transport/vehicles/{id}): one vehicle, e.g. /transport/vehicles/hsl%3A22%2F1534
+- [Vehicle](${origin}/transport/vehicles/{id}): one vehicle with the stops of its current trip, e.g. /transport/vehicles/hsl%3A22%2F1534
 - [Routes](${origin}/routes) and [route](${origin}/routes/{id}): HSL routes; detail has stop patterns, published shapes, live vehicle count and alerts, e.g. /routes/hsl%3A31M1
 - [Stop](${origin}/stops/{id}): upcoming departures and alerts, e.g. /stops/hsl%3A1113131 or /stops/digitraffic-rail%3AHKI
 - [Disruptions](${origin}/disruptions): HSL service alerts

@@ -1,5 +1,7 @@
 # FinLive — Phase 1 checklist (Railway MVP)
 
+> **Historical document.** Phase 1 as it was on 2026-12-11. The design has since been replaced (`DESIGN_SYSTEM.md`), the project is now in Git, and test counts have changed. Current state: `docs/PROJECT_CONTEXT.md`.
+
 Status key: `[x]` done · `[~]` partial / see note · `[ ]` open
 
 ## 1. Inspection

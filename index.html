@@ -5,7 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="FinLive: real-time Finnish railway explorer. One network, two interfaces: an app for people, Markdown and JSON for agents at the same URLs." />
-    <meta name="theme-color" content="#f2f0e7" />
+    <meta name="theme-color" content="#fdfdfd" />
+    <script>
+      /* Before first paint, so there is no flash of the wrong theme. Same rule as src/lib/theme.ts. */
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('finlive-theme'); } catch (e) {}
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+      })();
+    </script>
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Agent discovery (llms.txt)" />
     <title>FinLive — Finland in motion</title>
   </head>

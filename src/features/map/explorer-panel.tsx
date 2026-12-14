@@ -35,7 +35,7 @@ export function ListPanel({
 }) {
   const heading = 'font-pixel text-xl leading-none font-normal'
   const header = (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink px-3 py-2">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
       <div className="min-w-0">
         {list.mobile ? <DrawerTitle render={<h1 />} className={heading}>{title}</DrawerTitle> : <h1 className={heading}>{title}</h1>}
         <p className="mt-1 truncate font-mono text-meta text-muted-foreground" aria-live="polite">
@@ -48,7 +48,7 @@ export function ListPanel({
 
   if (!list.mobile) {
     return (
-      <aside id={id} aria-label={label} className={cn('z-10 flex min-h-0 flex-col border-r border-ink bg-paper', className, !open && 'hidden')}>
+      <aside id={id} aria-label={label} className={cn('z-10 flex min-h-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground', className, !open && 'hidden')}>
         {header}
         {children}
       </aside>
@@ -80,7 +80,7 @@ export function ListPanel({
             className="max-h-none pb-(--drawer-snap-point-offset)"
           >
             {header}
-            <div inert={!open} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--color-muted-ink)_transparent] [scrollbar-width:thin]">
+            <div inert={!open} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--muted-foreground)_transparent] [scrollbar-width:thin]">
               {children}
             </div>
           </DrawerContent>
@@ -129,7 +129,7 @@ export function DetailsPanel({
   if (!mobile) {
     return (
       <motion.aside {...slide} aria-label={label} data-testid={testId} className={cn('absolute top-2 right-12 z-20 max-w-[calc(100%-4rem)]', className)}>
-        <Card className="gap-0 bg-paper py-0">{children(onClose)}</Card>
+        <Card className="gap-0 py-0">{children(onClose)}</Card>
       </motion.aside>
     )
   }
@@ -139,7 +139,7 @@ export function DetailsPanel({
         <Drawer open={open} modal={false} disablePointerDismissal showSwipeHandle onOpenChange={setOpen} onOpenChangeComplete={(isOpen) => !isOpen && onClose()}>
           <DrawerContent aria-label={label} data-testid={testId} container={anchor} initialFocus={false} className="h-[50dvh] max-h-none">
             {/* Scrolls inside; the header (with the close button) and the footer links stay in reach. */}
-            <Card className="min-h-0 flex-1 gap-0 overflow-y-auto overscroll-contain border-0 bg-paper py-0 *:shrink-0 *:data-[slot=card-footer]:sticky *:data-[slot=card-footer]:bottom-0 *:data-[slot=card-footer]:mt-auto *:data-[slot=card-footer]:bg-paper *:data-[slot=card-header]:sticky *:data-[slot=card-header]:top-0 *:data-[slot=card-header]:z-10 *:data-[slot=card-header]:bg-paper">
+            <Card className="min-h-0 flex-1 gap-0 overflow-y-auto overscroll-contain border-0 bg-popover py-0 *:shrink-0 *:data-[slot=card-footer]:sticky *:data-[slot=card-footer]:bottom-0 *:data-[slot=card-footer]:mt-auto *:data-[slot=card-footer]:bg-popover *:data-[slot=card-header]:sticky *:data-[slot=card-header]:top-0 *:data-[slot=card-header]:z-10 *:data-[slot=card-header]:bg-popover">
               {children(() => setOpen(false))}
             </Card>
           </DrawerContent>

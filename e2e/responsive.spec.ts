@@ -32,7 +32,7 @@ test('no horizontal overflow on content pages', async ({ page }) => {
   const device = page.viewportSize()!.width
   for (const path of paths) {
     await page.goto(path)
-    await expect(page.locator('h1')).toBeVisible()
+    await expect(page.locator('h1').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     expect(await page.evaluate<number>('Math.max(window.innerWidth, document.documentElement.scrollWidth)'), path).toBeLessThanOrEqual(device)
   }
@@ -153,4 +153,11 @@ test('explorer stacks map above the vehicle list on mobile', async ({ page }) =>
   await expect(map).toBeVisible()
   await expect(page.getByRole('list', { name: 'Vehicles' }).getByRole('button').first()).toBeVisible()
   expect((await map.boundingBox())!.y).toBeLessThan((await page.locator('#transport-sidebar').boundingBox())!.y)
+})
+
+test('theme can be changed from the menu', async ({ page }) => {
+  await page.goto('/network')
+  await page.getByRole('button', { name: 'Open menu' }).tap()
+  await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).tap()
+  expect(await page.evaluate<boolean>("document.documentElement.classList.contains('dark')")).toBe(true)
 })

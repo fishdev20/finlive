@@ -1,0 +1,35 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  The user implements application code by hand. Agents plan, explain, review and verify.
+  AGENTS.md holds the project rules and overrides skill defaults.
+  docs/tasks/BACKLOG.md is the only place for task status, priority and evidence.
+  Public resources must behave the same in HTML, Markdown and JSON.
+  Unknown provider values stay null and are never inferred.
+  The GitHub repository is public: no secrets or personal data in artifacts.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Name the affected public URLs, API contracts and shared/domain types.
+  specs:
+    - Give scenarios for missing, stale and partial provider data when the change reads provider data.
+  design:
+    - Link the architecture decision record for each significant decision, or say that one is needed.
+    - Mark anything measured locally as not measured on Cloudflare.
+  tasks:
+    - Size each task at 30 to 120 minutes of manual work.
+    - Start each task with its backlog ID, for example FIN-012.
+    - Give each task the files it touches, acceptance criteria and the commands that verify it.
+    - Describe the outcome and constraints, not a full implementation.
+
+operations:
+  apply:
+    guidance:
+      - Guide the user through one task at a time. Do not edit application files unless the user asks for that specific edit.
+      - Tick a task only after its acceptance criteria are verified, and record the evidence in docs/tasks/BACKLOG.md.
+  archive:
+    guidance:
+      - Archive only when every task is DONE in docs/tasks/BACKLOG.md and the specs are synced.
+      - Update docs/PROJECT_CONTEXT.md and docs/HANDOFF.md as part of archiving.

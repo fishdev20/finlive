@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FeedDecodeError, parseServiceAlerts, parseStopTimes, parseTripSummaries, parseVehiclePositions } from '../../worker/providers/hsl/gtfs-rt'
+import { FeedDecodeError, parseServiceAlerts, parseStopTimes, parseTripStops, parseTripSummaries, parseVehiclePositions } from '../../worker/providers/hsl/gtfs-rt'
 import { decodeFeed, encodeFeed, hslFixture, hslMeta } from '../hsl-fixtures'
 
 /** Reference: what the official bindings say each trip's first/last stop is. */
@@ -103,5 +103,26 @@ describe('HSL service alerts', () => {
     expect(a.header.map((h) => h.language)).toEqual(['en', 'fi'])
     expect(a.severity).toBe('WARNING')
     expect(a.effect).toBe('DETOUR')
+  })
+})
+
+describe('HSL stops of one trip', () => {
+  const bytes = hslFixture('trip-updates.pb')
+  const entities = decodeFeed(bytes).entity.filter((e) => e.tripUpdate)
+
+  it('matches the official bindings for every trip in the feed', () => {
+    expect(entities.length).toBeGreaterThan(10)
+    for (const { tripUpdate: u } of entities) {
+      const { routeId, directionId, startDate, startTime } = u.trip
+      const got = parseTripStops(bytes, { routeId, directionId: directionId ?? 0, startDate, startTime })
+      expect(got.rejected).toBe(0)
+      expect(got.items.map((s) => [s.stopId, s.arrivalTime, s.departureTime])).toEqual(
+        u.stopTimeUpdate.map((s: { stopId: string; arrival?: { time?: number }; departure?: { time?: number } }) => [s.stopId, s.arrival?.time ? Number(s.arrival.time) : null, s.departure?.time ? Number(s.departure.time) : null]),
+      )
+    }
+  })
+
+  it('is empty for a trip the feed does not list', () => {
+    expect(parseTripStops(bytes, { routeId: 'nope', directionId: 0, startDate: '20261211', startTime: '00:00:00' }).items).toEqual([])
   })
 })

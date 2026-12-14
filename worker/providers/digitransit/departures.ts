@@ -5,9 +5,9 @@
  * modes come from the static HSL GTFS index instead (no per-request calls).
  *
  * Field names follow the published Digitransit schema
- * (https://digitransit.fi/en/developers/apis/1-routing-api/). Not verified
- * against the live API: no subscription key was available (the endpoint
- * answers 401 without one). Records that do not match are dropped and counted.
+ * (https://digitransit.fi/en/developers/apis/1-routing-api/), checked against
+ * the live API on 2026-12-13. The endpoint answers 401 without a subscription
+ * key. Records that do not match are dropped and counted.
  */
 import { z } from 'zod'
 import type { Departure, TransportMode } from '@shared/domain'

@@ -370,6 +370,15 @@ function body(doc: AnyDocument): string[] {
           `- Observed: ${v.observedAt ?? 'unknown'}${v.stale ? ' (stale)' : ''}`,
           `- Identity: ${v.identity}${v.identityNote ? ` — ${inline(v.identityNote)}` : ''}`,
         ].join('\n'),
+        ...(v.tripStops
+          ? [
+              `## Stops of this trip (source: ${v.tripStopsSource})\n\n` +
+                table(
+                  ['#', 'Stop', 'Code', 'Scheduled', 'Actual/Estimate', 'Delay', 'State', 'Path'],
+                  v.tripStops.map((s) => [s.sequence, stopName(s.stop), s.stop.code, time(s.scheduledAt), time(s.estimatedAt), delay(s.delaySeconds), s.cancelled ? 'cancelled' : (s.state ?? 'unknown'), pathOf('/stops', s.stop.id)]),
+                ),
+            ]
+          : []),
         '## Provider records\n\n' + table(['Provider', 'Record id', 'Observed'], v.providers.map((p) => [p.provider, p.id, p.observedAt])),
       ]
     }

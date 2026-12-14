@@ -75,6 +75,7 @@ export const VEHICLE_FILTERS: FilterDescriptor[] = [
 export const STOP_FILTERS: FilterDescriptor[] = [
   { name: 'provider', type: 'enum', description: 'Comma-separated providers', values: ['digitraffic', 'hsl'] },
   { name: 'mode', type: 'enum', description: 'Comma-separated modes served', values: ['train', 'bus', 'tram', 'metro', 'ferry'] },
+  { name: 'id', type: 'string', description: 'Comma-separated stop ids, at most 100, e.g. hsl:1010107,digitraffic-rail:HKI' },
   { name: 'route', type: 'string', description: 'Stops on these HSL routes (names or ids)' },
   { name: 'search', type: 'string', description: 'Stop name substring, exact stop code or id' },
   { name: 'lat', type: 'number', description: 'Circle centre latitude (with lon)' },
@@ -186,6 +187,7 @@ export async function vehiclesDocument(s: Services, q: VehiclesQuery, page: Vehi
 export async function vehicleDocument(s: Services, id: string): Promise<VehicleDocument> {
   const { vehicle, aliasOf, result } = await s.transport.vehicle(id)
   if (!vehicle) throw notFound(`Vehicle ${id}`)
+  const trip = await s.transport.tripStops(vehicle)
   const isRail = vehicle.providers.some((p) => p.provider === 'digitraffic')
   const isHsl = vehicle.providers.some((p) => p.provider === 'hsl')
   const related: RelatedLink[] = [{ rel: 'vehicles', href: '/transport', title: 'All live vehicles' }]
@@ -205,13 +207,14 @@ export async function vehicleDocument(s: Services, id: string): Promise<VehicleD
       .filter(Boolean)
       .join(' '),
     source: sourceFor({ rail: isRail, hsl: isHsl }),
-    freshness: buildFreshness(result.outcomes, vehicle.observedAt),
+    freshness: buildFreshness([...result.outcomes, ...trip.outcomes], vehicle.observedAt),
     filters: { applied: {}, available: [] },
     summary: { mode: vehicle.mode, status: vehicle.status, delaySeconds: vehicle.delaySeconds, identity: vehicle.identity, aliasOf },
-    data: vehicle,
+    data: { ...vehicle, tripStops: trip.stops, tripStopsSource: trip.source },
     pagination: null,
     related,
-    warnings: result.warnings,
+    // Possible duplicates elsewhere in the list say nothing about this vehicle; its own case is in `identityNote`.
+    warnings: [...result.warnings.filter((w) => w !== result.duplicatesWarning), ...trip.warnings],
   }
 }
 
@@ -317,6 +320,7 @@ export async function stopsDocument(s: Services, q: StopsQuery, url: string): Pr
       applied: {
         provider: csvOf(q.provider),
         mode: csvOf(q.mode),
+        id: csvOf(q.id),
         route: csvOf(q.route),
         search: q.search ?? null,
         lat: q.lat ?? null,

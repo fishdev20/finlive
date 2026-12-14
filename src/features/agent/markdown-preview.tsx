@@ -14,13 +14,13 @@ function inline(text: string, key: string): ReactNode[] {
   let i = 0
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index))
-    if (m[1]) out.push(<code key={`${key}-${i++}`} className="bg-surface px-1">{m[1].slice(1, -1)}</code>)
+    if (m[1]) out.push(<code key={`${key}-${i++}`} className="bg-muted px-1">{m[1].slice(1, -1)}</code>)
     else if (m[2]) {
       const href = m[3]!
       const safe = href.startsWith('/') || /^https?:\/\//.test(href)
       out.push(
         safe ? (
-          <a key={`${key}-${i++}`} href={href} className="underline underline-offset-2 hover:text-signal-ink">
+          <a key={`${key}-${i++}`} href={href} className="underline underline-offset-2 hover:bg-primary hover:text-primary-foreground">
             {m[2]}
           </a>
         ) : (
@@ -58,7 +58,7 @@ export function MarkdownPreview({ source }: { source: string }) {
         level === 1 ? (
           <h1 key={k} className="mt-2 font-pixel text-2xl">{inline(h[2]!, k)}</h1>
         ) : (
-          <h2 key={k} className="mt-5 border-t border-ink pt-1 font-mono text-xs uppercase tracking-wider">{inline(h[2]!, k)}</h2>
+          <h2 key={k} className="mt-5 border-t border-border pt-1 font-mono text-xs uppercase tracking-wider">{inline(h[2]!, k)}</h2>
         ),
       )
       i++

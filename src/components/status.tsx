@@ -5,13 +5,14 @@ import { useNow } from '@/lib/use-now'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 
 /** shadcn Spinner (the pixel glyph) with a caption, announced politely. */
 export function PixelLoader({ label = 'Loading', className }: { label?: string; className?: string }) {
   return (
     <div role="status" aria-live="polite" className={cn('inline-flex items-center gap-3', className)}>
-      <Spinner role={undefined} aria-label={undefined} aria-hidden className="size-[19px] text-ink" />
+      <Spinner role={undefined} aria-label={undefined} aria-hidden className="size-[19px] text-foreground" />
       <span className="label">{label}</span>
     </div>
   )
@@ -20,11 +21,11 @@ export function PixelLoader({ label = 'Loading', className }: { label?: string; 
 type LiveState = 'live' | 'stale' | 'error' | 'paused' | 'loading'
 
 const LIVE_STYLE: Record<LiveState, string> = {
-  live: 'bg-ink animate-blink',
-  stale: 'bg-muted-ink',
-  error: 'border border-ink bg-transparent',
-  paused: 'bg-ink',
-  loading: 'bg-muted-ink animate-pixel',
+  live: 'bg-health-ok animate-blink',
+  stale: 'bg-health-stale',
+  error: 'border-2 border-health-error bg-transparent',
+  paused: 'bg-foreground',
+  loading: 'bg-muted-foreground animate-pixel',
 }
 
 const LIVE_TEXT: Record<LiveState, string> = { live: 'Live', stale: 'Stale', error: 'Offline', paused: 'Paused', loading: 'Connecting' }
@@ -69,14 +70,14 @@ export function StatusBadge({ status, className }: { status: OperationalStatus; 
     <Badge
       variant="outline"
       className={cn(
-        status === 'on_time' && 'border-ink/40 text-ink',
-        status === 'delayed' && 'border-signal bg-signal text-ink',
-        status === 'cancelled' && 'border-ink text-ink line-through',
-        status === 'unknown' && 'border-dashed border-muted-ink text-muted-foreground',
+        status === 'on_time' && 'border-status-on-time text-status-on-time',
+        status === 'delayed' && 'border-status-delayed bg-status-delayed text-status-delayed-foreground',
+        status === 'cancelled' && 'border-status-cancelled text-status-cancelled line-through',
+        status === 'unknown' && 'border-dashed border-status-unknown text-status-unknown',
         className,
       )}
     >
-      <StatusGlyph status={status} />
+      <StatusGlyph status={status} className="border-current" />
       {STATUS_LABEL[status]}
     </Badge>
   )
@@ -90,14 +91,14 @@ export function StatusGlyph({ status, selected, className }: { status: Operation
       className={cn(
         'inline-block size-2.5 shrink-0',
         selected
-          ? 'border border-ink bg-signal'
+          ? 'border border-primary-foreground bg-primary'
           : status === 'on_time'
             ? 'bg-current'
             : status === 'delayed'
-              ? 'border-2 border-current'
+              ? 'border-2 border-status-delayed'
               : status === 'cancelled'
-                ? 'border border-current bg-[linear-gradient(45deg,transparent_45%,currentColor_45%,currentColor_55%,transparent_55%)]'
-                : 'bg-muted-ink',
+                ? 'border border-status-cancelled text-status-cancelled bg-[linear-gradient(45deg,transparent_45%,currentColor_45%,currentColor_55%,transparent_55%)]'
+                : 'bg-current opacity-55',
         className,
       )}
     />
@@ -122,10 +123,18 @@ export function Stat({
   className?: string
 }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 border-ink p-4', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-2 border-border p-4 md:first:pl-8', className)}>
       <span className="label">{label}</span>
-      <span className={cn('truncate tabular-nums', pixel ? 'font-pixel text-[2.5rem] leading-none' : 'font-mono text-2xl', accent && 'text-signal-ink')}>
-        {loading ? <PixelLoader label="" /> : value}
+      <span className={cn('truncate tabular-nums', pixel ? 'font-pixel text-[2.5rem] leading-none' : 'font-mono text-2xl', accent && 'text-warning')}>
+        {loading ? (
+          // One line high in the value's own type, so the value arrives without a shift.
+          <span className="flex h-lh items-center">
+            <Skeleton variant={pixel ? 'pixel' : 'default'} className={pixel ? 'h-8 w-16' : 'h-5 w-24'} aria-hidden />
+            <span className="sr-only">loading</span>
+          </span>
+        ) : (
+          value
+        )}
       </span>
       {hint && <span className="font-mono text-meta text-muted-foreground">{hint}</span>}
     </div>
@@ -140,10 +149,10 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
         <LiveDot state="error" />
         Data unavailable
       </AlertTitle>
-      <AlertDescription className="max-w-prose text-ink">{message}</AlertDescription>
+      <AlertDescription className="max-w-prose text-foreground">{message}</AlertDescription>
       {onRetry && (
         <AlertAction className="static mt-1">
-          <Button variant="link" className="font-mono text-xs uppercase tracking-wider" onClick={onRetry}>
+          <Button variant="link" onClick={onRetry}>
             Retry
           </Button>
         </AlertAction>
@@ -154,9 +163,9 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
 
 export function SectionLabel({ index, children, className }: { index?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('flex items-baseline gap-3 border-t border-ink pt-2', className)}>
+    <div className={cn('flex items-baseline gap-3 border-t border-border pt-2', className)}>
       {index && <span className="font-mono text-caption text-muted-foreground">{index}</span>}
-      <h2 className="label text-ink">{children}</h2>
+      <h2 className="label text-foreground">{children}</h2>
     </div>
   )
 }

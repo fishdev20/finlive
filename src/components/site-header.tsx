@@ -4,6 +4,7 @@ import { ChevronDown, Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ThemeOptions, ThemeSelector } from '@/components/theme-selector'
 
 const NAV = [
   { to: '/transport', label: 'Live map' },
@@ -38,16 +39,20 @@ const REFERENCES = [
       { href: '/openapi.json', label: '/openapi.json', note: 'OpenAPI 3.1' },
     ],
   },
-] as const
+  // Same condition as its route in router.tsx, so production builds have neither.
+  ...(import.meta.env.DEV || import.meta.env.VITE_SHOWCASE === '1'
+    ? [{ title: 'For developers', links: [{ href: '/design-system', label: 'Design system', note: 'Not in production' }] }]
+    : []),
+]
 
 export function Wordmark({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn('flex items-center gap-2 font-pixel text-lg leading-none tracking-tight', className)}>
       <span aria-hidden className="grid grid-cols-2 gap-px">
-        <span className="size-1.5 bg-ink" />
-        <span className="size-1.5 bg-signal" />
-        <span className="size-1.5 bg-ink" />
-        <span className="size-1.5 bg-ink" />
+        <span className="size-1.5 bg-foreground" />
+        <span className="size-1.5 bg-primary" />
+        <span className="size-1.5 bg-foreground" />
+        <span className="size-1.5 bg-foreground" />
       </span>
       FINLIVE
     </Link>
@@ -56,13 +61,13 @@ export function Wordmark({ className }: { className?: string }) {
 
 function References() {
   return REFERENCES.map((group) => (
-    <section key={group.title} aria-label={group.title} className="border-ink px-4 py-2 not-last:border-b">
+    <section key={group.title} aria-label={group.title} className="px-4 py-2 not-last:border-b">
       <h2 className="label">{group.title}</h2>
       <ul>
         {group.links.map((l) => (
           <li key={l.href}>
-            <a href={l.href} className="flex min-h-8 items-center justify-between gap-3 font-mono text-xs hover:text-signal-ink pointer-coarse:min-h-10">
-              <span className="underline underline-offset-2">{l.label}</span>
+            <a href={l.href} className="group/ref flex min-h-8 items-center justify-between gap-3 font-mono text-xs pointer-coarse:min-h-10">
+              <span className="underline underline-offset-2 group-hover/ref:bg-primary group-hover/ref:text-primary-foreground">{l.label}</span>
               <span className="text-right text-meta text-muted-foreground">{l.note}</span>
             </a>
           </li>
@@ -75,7 +80,7 @@ function References() {
 export function SiteHeader({ className }: { className?: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <header className={cn('relative z-20 border-b border-ink bg-paper', className)}>
+    <header className={cn('relative z-20 border-b border-border bg-background', className)}>
       <div className="flex h-12 items-center justify-between gap-4 px-4 lg:pr-0">
         <Wordmark />
 
@@ -86,8 +91,8 @@ export function SiteHeader({ className }: { className?: string }) {
               <Link
                 key={item.to}
                 to={item.to}
-                className={buttonVariants({ variant: 'ghost', className: 'h-full border-y-0 border-r-0 border-l-ink px-4 hover:bg-ink hover:text-paper' })}
-                activeProps={{ className: 'bg-ink text-paper' }}
+                className={buttonVariants({ variant: 'ghost', className: 'h-full border-y-0 border-r-0 border-l-border px-4 hover:bg-foreground hover:text-background' })}
+                activeProps={{ className: 'bg-primary text-primary-foreground' }}
                 activeOptions={{ includeSearch: false, exact: item.to === '/transport' }}
               >
                 {item.label}
@@ -96,7 +101,7 @@ export function SiteHeader({ className }: { className?: string }) {
           </nav>
           <Popover>
             <PopoverTrigger
-              render={<Button variant="ghost" className="h-full border-y-0 border-r-0 border-l-ink px-4 hover:bg-ink hover:text-paper aria-expanded:bg-ink aria-expanded:text-paper" />}
+              render={<Button variant="ghost" className="h-full border-y-0 border-r-0 border-l-border px-4 hover:bg-foreground hover:text-background aria-expanded:bg-foreground aria-expanded:text-background" />}
             >
               References <ChevronDown />
             </PopoverTrigger>
@@ -104,6 +109,7 @@ export function SiteHeader({ className }: { className?: string }) {
               <References />
             </PopoverContent>
           </Popover>
+          <ThemeSelector className="h-full w-12 border-y-0 border-r-0 border-l-border hover:bg-foreground hover:text-background aria-expanded:bg-foreground aria-expanded:text-background" />
         </div>
 
         {/* Small screens: one dropdown over the page, so opening it never moves the content. */}
@@ -118,14 +124,17 @@ export function SiteHeader({ className }: { className?: string }) {
                   key={item.to}
                   to={item.to}
                   onClick={() => setOpen(false)}
-                  className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'w-full justify-start border-x-0 border-t-0 border-b-ink px-4 text-xs' })}
-                  activeProps={{ className: 'bg-ink text-paper' }}
+                  className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'w-full justify-start border-x-0 border-t-0 border-b-border px-4 text-xs' })}
+                  activeProps={{ className: 'bg-primary text-primary-foreground' }}
                   activeOptions={{ includeSearch: false, exact: item.to === '/transport' }}
                 >
                   {item.label}
                 </Link>
               ))}
             </nav>
+            <div className="border-b border-border px-4 py-3">
+              <ThemeOptions />
+            </div>
             <References />
           </PopoverContent>
         </Popover>

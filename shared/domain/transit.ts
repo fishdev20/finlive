@@ -121,6 +121,31 @@ export const TransitVehicle = z.object({
 })
 export type TransitVehicle = z.infer<typeof TransitVehicle>
 
+/** One stop on a vehicle's current trip. */
+export const TripStop = z.object({
+  /** 1-based position on the trip. */
+  sequence: z.number().int(),
+  stop: StopRef,
+  /** Timetable time (departure, or arrival at the last stop); null when the source has none (HSL realtime). */
+  scheduledAt: z.string().nullable(),
+  /** Actual or predicted time; null when there is none. */
+  estimatedAt: z.string().nullable(),
+  /** Null when unknown, never on time by default. */
+  delaySeconds: z.number().int().nullable(),
+  cancelled: z.boolean(),
+  /** Relative to the vehicle; null when the provider does not say where on the trip it is. */
+  state: z.enum(['passed', 'next', 'ahead']).nullable(),
+})
+export type TripStop = z.infer<typeof TripStop>
+
+/** One vehicle in detail: the list record plus the stops of its current trip. */
+export const VehicleDetail = TransitVehicle.extend({
+  /** Null when no provider lists the trip's stops. */
+  tripStops: z.array(TripStop).nullable(),
+  tripStopsSource: z.enum(['digitraffic', 'hsl-trip-updates']).nullable(),
+})
+export type VehicleDetail = z.infer<typeof VehicleDetail>
+
 export const GeometrySource = z.enum(['provider-shape', 'inferred-track'])
 
 export const RoutePattern = z.object({

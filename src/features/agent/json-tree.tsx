@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 function Leaf({ value }: { value: unknown }) {
   if (value === null) return <span className="text-muted-foreground">null</span>
   if (typeof value === 'string') return <span className="break-all">"{value}"</span>
-  if (typeof value === 'number') return <span className="text-signal-ink">{value}</span>
+  if (typeof value === 'number') return <span className="text-info">{value}</span>
   if (typeof value === 'boolean') return <span className="underline decoration-dotted">{String(value)}</span>
   return <span>{String(value)}</span>
 }
@@ -24,7 +24,7 @@ export function JsonTree({ value, name, depth = 0 }: { value: unknown; name?: st
   const summary = Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`
   return (
     <Collapsible defaultOpen={depth < 2} className="pl-4">
-      <CollapsibleTrigger className="group/json -ml-4 flex cursor-pointer items-center gap-0.5 text-left select-none hover:bg-surface">
+      <CollapsibleTrigger className="group/json -ml-4 flex cursor-pointer items-center gap-0.5 text-left select-none hover:bg-accent">
         <ChevronRight aria-hidden className="size-3.5 text-muted-foreground transition-transform group-aria-expanded/json:rotate-90" />
         {label}
         <span className="text-muted-foreground">{summary}</span>

@@ -11,14 +11,14 @@ import { Badge } from '@/components/ui/badge'
 /** CSS version of the map sprite for a mode (see transit-sprites.ts). */
 export function ModeGlyph({ mode, status = 'on_time', selected, className }: { mode: TransportMode | null; status?: OperationalStatus; selected?: boolean; className?: string }) {
   const fill = selected
-    ? 'bg-signal border border-ink'
+    ? 'bg-primary border border-primary-foreground'
     : status === 'on_time'
       ? 'bg-current'
       : status === 'delayed'
-        ? 'border-2 border-current'
+        ? 'border-2 border-status-delayed'
         : status === 'cancelled'
-          ? 'border border-muted-ink'
-          : 'bg-muted-ink'
+          ? 'border border-status-cancelled'
+          : 'bg-current opacity-55'
   const shape =
     mode === 'bus'
       ? 'rounded-full'
@@ -32,7 +32,7 @@ export function ModeGlyph({ mode, status = 'on_time', selected, className }: { m
   return (
     <span aria-hidden className={cn('relative inline-grid size-2.5 shrink-0 place-items-center', fill, shape, className)}>
       {/* Drawn as generated content so it never becomes part of the text of the row. */}
-      {mode === 'metro' && <span className="font-mono text-[7px] leading-none font-bold text-paper mix-blend-difference after:content-['M']" />}
+      {mode === 'metro' && <span className="font-mono text-[7px] leading-none font-bold text-white mix-blend-difference after:content-['M']" />}
     </span>
   )
 }
@@ -52,7 +52,7 @@ export function Warnings({ warnings, className }: { warnings: string[] | undefin
   return (
     <Alert className={cn('gap-1', className)} role="status">
       <AlertTitle className="font-mono text-xs uppercase tracking-wider">Partial data</AlertTitle>
-      <AlertDescription className="text-ink">
+      <AlertDescription className="text-foreground">
         <ul className="list-disc space-y-0.5 pl-4 text-xs">
           {warnings.map((w) => (
             <li key={w}>{w}</li>
@@ -72,7 +72,7 @@ const IDENTITY_LABEL: Record<IdentityResolution, string> = {
 
 export function IdentityBadge({ identity, className }: { identity: IdentityResolution; className?: string }) {
   return (
-    <Badge variant="outline" className={cn(identity === 'single' ? 'border-ink/40' : 'border-ink', (identity === 'ambiguous' || identity === 'conflict') && 'border-dashed', className)}>
+    <Badge variant="outline" className={cn(identity === 'single' ? 'border-border-subtle' : 'border-border', (identity === 'ambiguous' || identity === 'conflict') && 'border-dashed', className)}>
       {IDENTITY_LABEL[identity]}
     </Badge>
   )

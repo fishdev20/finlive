@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import type { TransitNetworkSummary, Vehicle } from '@shared/domain'
 import { queries } from '@/lib/api'
-import { MODE_PLURAL, PROVIDER_LABEL, formatAge, formatClock, formatDelay, stationName, trainLabel } from '@/lib/format'
+import { MODE_PLURAL, PROVIDER_LABEL, formatAge, formatAverageDelay, formatClock, formatDelay, stationName, trainLabel } from '@/lib/format'
 import { ModeGlyph, Warnings } from '@/features/transport/common'
 import { cn } from '@/lib/utils'
-import { ErrorState, FreshnessIndicator, LiveDot, PixelLoader, SectionLabel, Stat, StatusBadge } from '@/components/status'
+import { ErrorState, FreshnessIndicator, LiveDot, SectionLabel, Stat, StatusBadge } from '@/components/status'
+import { BarListSkeleton, NetworkStatsSkeleton, RankListSkeleton, TableSkeleton } from '@/components/skeletons'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -15,7 +16,9 @@ import { useNow } from '@/lib/use-now'
 type SortKey = 'number' | 'speed' | 'delay'
 
 /** A row's first cell: a row header, set like a body cell. */
-const ROW_HEAD = 'h-auto py-1.5 font-mono text-xs normal-case text-ink'
+const ROW_HEAD = 'h-auto py-1.5 font-mono text-xs normal-case text-foreground'
+
+const SOURCE_COLUMNS = ['Source', 'Endpoint', 'State', 'Fetched', 'Refresh', 'Records', 'Rejected']
 
 export function NetworkPage() {
   const network = useQuery(queries.network())
@@ -26,7 +29,7 @@ export function NetworkPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink p-4 sm:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border p-4 sm:p-8">
         <div>
           <p className="label">Finnish transport network · current snapshot</p>
           <h1 className="mt-2 font-pixel text-5xl leading-none sm:text-6xl">Network</h1>
@@ -39,22 +42,22 @@ export function NetworkPage() {
 
       <AllModes transit={n?.transit} loading={network.isPending} />
 
-      <p className="label border-b border-ink px-4 py-2 sm:px-8">Railway · Digitraffic</p>
+      <p className="label border-b border-border px-4 py-2 sm:px-8">Railway · Digitraffic</p>
 
-      <div className="grid grid-cols-2 border-b border-ink md:grid-cols-5 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
+      <div className="grid grid-cols-2 border-b border-border md:grid-cols-5 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*:not(:last-child)]:border-b max-md:[&>*:nth-child(2n)]:border-r-0 max-md:[&>*:last-child]:col-span-2">
         <Stat label="Active trains" value={n?.activeVehicles} pixel loading={network.isPending} hint="with a current position" />
         <Stat label="On time" value={n?.onTime} pixel loading={network.isPending} hint={n && n.activeVehicles ? `${Math.round((n.onTime / n.activeVehicles) * 100)}% of active` : ' '} />
         <Stat label="Delayed" value={n?.delayed} pixel accent loading={network.isPending} hint="≥ 3 min behind schedule" />
-        <Stat label="Unknown" value={n?.unknown} pixel loading={network.isPending} hint="no delay data — not counted as on time" />
+        <Stat label="Unknown" value={n?.unknown} pixel loading={network.isPending} hint="no delay data, not counted as on time" />
         <Stat
           label="Average delay"
-          value={n ? (n.averageDelaySeconds === null ? 'n/a' : `${(n.averageDelaySeconds / 60).toFixed(1)}m`) : undefined}
+          value={n ? (n.averageDelaySeconds === null ? 'n/a' : formatAverageDelay(n.averageDelaySeconds)) : undefined}
           pixel
           loading={network.isPending}
           hint="trains with known delay, early = 0"
         />
       </div>
-      <div className="grid grid-cols-2 border-b border-ink font-mono text-xs md:grid-cols-4 [&>*]:border-ink [&>*]:px-4 [&>*]:py-2 [&>*:not(:last-child)]:border-r">
+      <div className="grid grid-cols-2 border-b border-border font-mono text-xs md:grid-cols-4 [&>*]:border-border [&>*]:px-4 [&>*]:py-2 md:[&>*:first-child]:pl-8 [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2n)]:border-r-0 max-md:[&>*:nth-child(-n+2)]:border-b">
         <p>Cancelled (active): <span className="tabular-nums">{n?.cancelledActive ?? '—'}</span></p>
         <p>Cancelled today: <span className="tabular-nums">{n?.cancelledScheduled ?? '—'}</span></p>
         <p>Running now: <span className="tabular-nums">{n?.runningScheduled ?? '—'}</span></p>
@@ -63,8 +66,9 @@ export function NetworkPage() {
 
       <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-3">
         <section className="lg:col-span-1">
-          <SectionLabel index="01">By train type</SectionLabel>
+          <SectionLabel>By train type</SectionLabel>
           <p className="mt-1 font-mono text-meta text-muted-foreground">Current breakdown. No history is stored, so there are no trend charts.</p>
+          {network.isPending && <BarListSkeleton kind="type" rows={8} />}
           {n && (
             <ul className="mt-3 space-y-1.5 font-mono text-xs">
               {n.byType.map((t) => (
@@ -78,24 +82,24 @@ export function NetworkPage() {
           )}
         </section>
         <section className="lg:col-span-1">
-          <SectionLabel index="02">Fastest now</SectionLabel>
-          <MiniList vehicles={n?.fastest} metric={(v) => `${v.speedKmh} km/h`} />
+          <SectionLabel>Fastest now</SectionLabel>
+          <MiniList vehicles={n?.fastest} loading={network.isPending} metric={(v) => `${v.speedKmh} km/h`} />
         </section>
         <section className="lg:col-span-1">
-          <SectionLabel index="03">Most delayed now</SectionLabel>
-          <MiniList vehicles={n?.mostDelayed} metric={(v) => formatDelay(v.delaySeconds)} accent />
+          <SectionLabel>Most delayed now</SectionLabel>
+          <MiniList vehicles={n?.mostDelayed} loading={network.isPending} metric={(v) => formatDelay(v.delaySeconds)} markLate />
         </section>
       </div>
 
       <section className="px-4 pb-8 sm:px-8">
-        <SectionLabel index="04">Data sources</SectionLabel>
-        {sources.isPending && <PixelLoader className="mt-3" />}
+        <SectionLabel>Data sources</SectionLabel>
+        {sources.isPending && <TableSkeleton label="Loading data sources" className="mt-3 min-w-[960px]" columns={SOURCE_COLUMNS} rows={7} />}
         {sources.data && (
           <div className="mt-3">
-            <Table className="min-w-[640px]">
+            <Table className="min-w-[960px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  {['Source', 'Endpoint', 'State', 'Fetched', 'Refresh', 'Records', 'Rejected'].map((h) => (
+                  {SOURCE_COLUMNS.map((h) => (
                     <TableHead key={h} scope="col">
                       {h}
                     </TableHead>
@@ -108,12 +112,12 @@ export function NetworkPage() {
                     <TableHead scope="row" className={ROW_HEAD}>
                       {s.name}
                     </TableHead>
-                    <TableCell className="text-muted-foreground">{s.endpoint}</TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-normal break-words text-muted-foreground">{s.endpoint}</TableCell>
+                    <TableCell className="max-w-64 whitespace-normal">
                       <span className="inline-flex items-center gap-1.5 uppercase">
-                        <LiveDot state={s.state === 'ok' ? 'live' : s.state === 'stale' ? 'stale' : s.state === 'disabled' ? 'paused' : 'error'} /> {s.state}
+                        <LiveDot state={s.state === 'ok' ? 'live' : s.state === 'stale' ? 'stale' : s.state === 'disabled' || s.state === 'idle' ? 'paused' : 'error'} /> {s.state}
                       </span>
-                      {s.error && <span className="block text-meta text-muted-foreground">{s.error}</span>}
+                      {s.error && <span className="block text-meta break-words text-muted-foreground">{s.error}</span>}
                     </TableCell>
                     <TableCell className="tabular-nums">{s.fetchedAt ? `${formatClock(s.fetchedAt)} · ${formatAge(s.fetchedAt, now)}` : '—'}</TableCell>
                     <TableCell className="tabular-nums">{s.ttlSeconds >= 3600 ? `${s.ttlSeconds / 3600} h` : `${s.ttlSeconds} s`}</TableCell>
@@ -131,8 +135,8 @@ export function NetworkPage() {
       </section>
 
       <section className="px-4 pb-8 sm:px-8">
-        <SectionLabel index="05">Live vehicles</SectionLabel>
-        {trains.isPending && <PixelLoader className="mt-3" />}
+        <SectionLabel>Live vehicles</SectionLabel>
+        {trains.isPending && <TableSkeleton label="Loading vehicles" className="mt-3 min-w-[720px]" columns={['Train', 'Route', 'Next', 'km/h', 'Delay', 'Status', 'Observed']} rows={12} rowClassName="h-[33px]" />}
         {trains.isError && !trains.data && <ErrorState error={trains.error} className="mt-3" />}
         {trains.data && <VehicleTable vehicles={trains.data.data} />}
       </section>
@@ -140,21 +144,22 @@ export function NetworkPage() {
   )
 }
 
-function MiniList({ vehicles, metric, accent }: { vehicles?: Vehicle[]; metric: (v: Vehicle) => string; accent?: boolean }) {
-  if (!vehicles) return <PixelLoader className="mt-3" />
+function MiniList({ vehicles, loading, metric, markLate }: { vehicles?: Vehicle[]; loading: boolean; metric: (v: Vehicle) => string; markLate?: boolean }) {
+  if (loading) return <RankListSkeleton />
+  if (!vehicles) return <p className="mt-3 font-mono text-xs">Unavailable.</p>
   if (vehicles.length === 0) return <p className="mt-3 font-mono text-xs">None right now.</p>
   return (
     <ol className="mt-3 font-mono text-xs">
       {vehicles.map((v, i) => (
-        <li key={v.id} className="grid grid-cols-[1.5rem_4.5rem_1fr_auto] items-baseline gap-2 border-b border-muted-ink/30 py-1.5">
-          <span className="text-muted-foreground">{String(i + 1).padStart(2, '0')}</span>
+        <li key={v.id} className="grid grid-cols-[1.5rem_4.5rem_1fr_auto] items-baseline gap-2 border-b border-border-subtle py-1.5">
+          <span className="text-muted-foreground tabular-nums">{i + 1}</span>
           <Link to="/transport/trains/$date/$number" params={{ date: v.departureDate!, number: v.vehicleNumber }} className="hover:underline">
             {trainLabel(v.trainType, v.vehicleNumber)}
           </Link>
           <span className="truncate text-muted-foreground">
             {v.origin?.code ?? '?'} → {v.destination?.code ?? '?'}
           </span>
-          <span className={cn('tabular-nums', accent && 'text-signal-ink')}>{metric(v)}</span>
+          <span className={cn('tabular-nums', markLate && v.status === 'delayed' && 'text-status-delayed')}>{metric(v)}</span>
         </li>
       ))}
     </ol>
@@ -173,7 +178,7 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
       <Button
         variant="ghost"
         size="xs"
-        className="-ml-2 text-caption text-muted-foreground hover:text-ink"
+        className="-ml-2 font-mono text-caption font-normal text-muted-foreground hover:text-foreground"
         onClick={() => setSort((s) => ({ key, dir: s.key === key ? ((-s.dir) as 1 | -1) : key === 'number' ? 1 : -1 }))}
       >
         {label} {sort.key === key ? (sort.dir === 1 ? '↑' : '↓') : ''}
@@ -209,7 +214,7 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
               </TableCell>
               <TableCell>{stationName(v.nextStation)}</TableCell>
               <TableCell className="tabular-nums">{v.speedKmh ?? '—'}</TableCell>
-              <TableCell className={cn('tabular-nums', v.status === 'delayed' && 'text-signal-ink')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}</TableCell>
+              <TableCell className={cn('tabular-nums', v.status === 'delayed' && 'text-status-delayed')}>{v.delaySeconds === null ? '—' : formatDelay(v.delaySeconds)}</TableCell>
               <TableCell>
                 <StatusBadge status={v.status} />
               </TableCell>
@@ -222,7 +227,7 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
         </TableBody>
       </Table>
       {vehicles.length > 50 && (
-        <Button variant="link" className="mt-3 font-mono text-xs uppercase" onClick={() => setShowAll(!showAll)}>
+        <Button variant="link" className="mt-3" onClick={() => setShowAll(!showAll)}>
           {showAll ? 'Show first 50' : `Show all ${vehicles.length}`}
         </Button>
       )}
@@ -232,15 +237,21 @@ function VehicleTable({ vehicles }: { vehicles: Vehicle[] }) {
 
 /** Multimodal figures: every provider, a commuter train seen by both counted once. */
 function AllModes({ transit: t, loading }: { transit: TransitNetworkSummary | null | undefined; loading: boolean }) {
-  if (!loading && !t) return <p className="border-b border-ink px-4 py-3 font-mono text-xs sm:px-8">Multimodal summary unavailable.</p>
-  const max = Math.max(1, ...(t?.byMode.map((m) => m.count) ?? [1]))
+  if (!t && loading)
+    return (
+      <section aria-label="All modes" className="border-b border-border">
+        <NetworkStatsSkeleton />
+      </section>
+    )
+  if (!t) return <p className="border-b border-border px-4 py-3 font-mono text-xs sm:px-8">Multimodal summary unavailable.</p>
+  const max = Math.max(1, ...t.byMode.map((m) => m.count))
   return (
-    <section aria-label="All modes" className="border-b border-ink">
-      <div className="grid grid-cols-2 border-b border-ink md:grid-cols-4 [&>*]:border-ink [&>*:not(:last-child)]:border-r max-md:[&>*]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
-        <Stat label="Vehicles, all modes" value={t?.vehicles} pixel loading={loading} hint="with or without position" />
-        <Stat label="Delay known" value={t?.delay.known} pixel loading={loading} hint={t ? `${t.delay.delayed} delayed · ${t.delay.unknown} unknown` : ' '} />
-        <Stat label="Merged trains" value={t?.identity.merged} pixel loading={loading} hint={t ? `${t.identity.ambiguous + t.identity.conflict} not merged (ambiguous or conflicting)` : ' '} />
-        <Stat label="Active disruptions" value={t ? (t.activeDisruptions ?? '—') : undefined} pixel loading={loading} hint={<Link to="/disruptions" className="underline underline-offset-2">HSL service alerts</Link>} />
+    <section aria-label="All modes" className="border-b border-border">
+      <div className="grid grid-cols-2 border-b border-border md:grid-cols-4 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(-n+2)]:border-b max-md:[&>*:nth-child(2n)]:border-r-0">
+        <Stat label="Vehicles, all modes" value={t.vehicles} pixel hint="with or without position" />
+        <Stat label="Delay known" value={t.delay.known} pixel hint={`${t.delay.delayed} delayed · ${t.delay.unknown} unknown`} />
+        <Stat label="Merged trains" value={t.identity.merged} pixel hint={`${t.identity.ambiguous + t.identity.conflict} not merged (ambiguous or conflicting)`} />
+        <Stat label="Active disruptions" value={t.activeDisruptions ?? '—'} pixel hint={<Link to="/disruptions" className="underline underline-offset-2">HSL service alerts</Link>} />
       </div>
       {t && (
         <div className="grid gap-8 p-4 sm:p-8 lg:grid-cols-2">

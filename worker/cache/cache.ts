@@ -23,6 +23,12 @@
 
 import type { CacheEvent } from '../observability/log'
 
+/** What a snapshot says about its own quality: dropped records and partial provider answers. Nothing when it does not say. */
+const qualityOf = (value: unknown): Pick<CacheEvent, 'rejected' | 'partial'> => {
+  const v = (value ?? {}) as { rejected?: unknown; partial?: unknown }
+  return { ...(typeof v.rejected === 'number' ? { rejected: v.rejected } : {}), ...(v.partial === true ? { partial: true } : {}) }
+}
+
 export interface CacheEntry<T> {
   value: T
   /** Epoch ms when the value was fetched from the provider. */
@@ -157,18 +163,18 @@ export class SnapshotCache {
     const age = (e: CacheEntry<unknown>) => Math.max(0, (this.now() - e.fetchedAt) / 1000)
 
     if (cached && age(cached) < policy.ttlSeconds) {
-      this.onEvent({ key, result: 'hit', ageSeconds: Math.round(age(cached)) })
+      this.onEvent({ key, result: 'hit', ageSeconds: Math.round(age(cached)), ...qualityOf(cached.value) })
       return this.snapshot(cached, age(cached), false, null)
     }
 
     const joined = this.inflight.has(key)
     try {
       const fresh = (await this.refresh(key, policy, load)) as CacheEntry<T>
-      this.onEvent({ key, result: joined ? 'coalesced' : 'miss' })
+      this.onEvent({ key, result: joined ? 'coalesced' : 'miss', ...qualityOf(fresh.value) })
       return this.snapshot(fresh, age(fresh), false, null)
     } catch (error) {
       if (cached && age(cached) < policy.ttlSeconds + policy.staleSeconds) {
-        this.onEvent({ key, result: 'stale', ageSeconds: Math.round(age(cached)) })
+        this.onEvent({ key, result: 'stale', ageSeconds: Math.round(age(cached)), ...qualityOf(cached.value) })
         return this.snapshot(cached, age(cached), true, error instanceof Error ? error.message : String(error))
       }
       this.onEvent({ key, result: 'error' })

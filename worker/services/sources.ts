@@ -23,6 +23,7 @@ export const SOURCES = {
   hslTripUpdates: { id: 'hsl.trip-updates', name: 'HSL trip updates', endpoint: 'GET /realtime/trip-updates/v2/hsl', policy: { ttlSeconds: 20, staleSeconds: 120 } },
   hslAlerts: { id: 'hsl.service-alerts', name: 'HSL service alerts', endpoint: 'GET /realtime/service-alerts/v2/hsl', policy: { ttlSeconds: 60, staleSeconds: 600 } },
   hslStopTimes: { id: 'hsl.stop-times', name: 'HSL stop predictions (trip updates)', endpoint: 'GET /realtime/trip-updates/v2/hsl · one stop', policy: { ttlSeconds: 20, staleSeconds: 60 } },
+  hslTripStops: { id: 'hsl.trip-stops', name: 'HSL stops of one trip (trip updates)', endpoint: 'GET /realtime/trip-updates/v2/hsl · one trip', policy: { ttlSeconds: 20, staleSeconds: 60 } },
   hslStatic: { id: 'hsl.static', name: 'HSL static GTFS (routes, stops, shapes)', endpoint: 'hsl.zip, prebuilt (scripts/build-hsl-static.mjs)', policy: { ttlSeconds: 86_400, staleSeconds: 0 } },
   digitransitDepartures: { id: 'digitransit.departures', name: 'Digitransit stop departures', endpoint: 'POST /routing/v2/hsl/gtfs/v1 · stop.stoptimesWithoutPatterns', policy: { ttlSeconds: 30, staleSeconds: 120 } },
 } as const satisfies Record<string, { id: string; name: string; endpoint: string; policy: SnapshotPolicy }>

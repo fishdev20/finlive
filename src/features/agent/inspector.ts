@@ -2,6 +2,7 @@
  * Agent Inspector request logic. Makes real same-origin requests to the
  * negotiated public resources — never an open proxy.
  */
+import { appliedFilters, followUpRequests } from './response'
 
 export const REPRESENTATIONS = {
   html: { label: 'HTML', accept: 'text/html' },
@@ -48,6 +49,10 @@ export interface InspectResult {
   vary: string | null
   freshness: string | null
   records: number | null
+  /** Every response header the browser exposes to scripts, sorted by name. */
+  headers: [string, string][]
+  /** Filters the server says it applied; null when the representation does not carry them (HTML, errors). */
+  filters: [string, string][] | null
   durationMs: number
   /** Decoded body size (UTF-8 bytes). */
   bytes: number
@@ -80,6 +85,8 @@ export async function inspect(path: string, rep: Rep, signal?: AbortSignal): Pro
     vary: res.headers.get('Vary'),
     freshness: res.headers.get('X-Data-Freshness'),
     records: records === null ? null : Number(records),
+    headers: [...res.headers].sort(([a], [b]) => a.localeCompare(b)),
+    filters: res.ok ? appliedFilters(rep, body) : null,
     durationMs,
     bytes: new TextEncoder().encode(body).length,
     transferBytes: entry && entry.encodedBodySize > 0 ? entry.encodedBodySize : null,
@@ -106,7 +113,8 @@ export function humanDataRequests(path: string): string[] {
     const params = new URLSearchParams(q)
     if (presetMode) params.set('mode', presetMode)
     params.set('limit', '2000')
-    return [`/api/vehicles?${params}`]
+    const mode = params.get('mode')
+    return [`/api/vehicles?${params}`, `/api/disruptions${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`]
   }
   m = /^\/transport\/vehicles\/([^/]+)$/.exec(p!)
   if (m) return [`/api/vehicles/${m[1]}`]
@@ -143,12 +151,13 @@ export async function measureHumanPath(path: string, htmlBytes: number): Promise
     bytes: [...unique.values()].reduce((s, e) => s + (e.decodedBodySize || 0), 0),
     transferBytes: [...unique.values()].reduce((s, e) => s + (e.encodedBodySize || 0), 0),
   }
-  const api = await Promise.all(
-    humanDataRequests(path).map(async (url) => {
-      const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' })
-      return { url, bytes: new TextEncoder().encode(await res.text()).length }
-    }),
-  )
+  const get = async (url: string) => {
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+    return { url, body: await res.text() }
+  }
+  const first = await Promise.all(humanDataRequests(path).map(get))
+  const all = [...first, ...(await Promise.all(followUpRequests(path, first).map(get)))]
+  const api = all.map((a) => ({ url: a.url, bytes: new TextEncoder().encode(a.body).length }))
   const apiBytes = api.reduce((s, a) => s + a.bytes, 0)
   return { htmlBytes, assets, api, apiBytes, totalBytes: htmlBytes + assets.bytes + apiBytes }
 }
