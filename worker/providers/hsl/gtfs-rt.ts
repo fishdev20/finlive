@@ -296,6 +296,23 @@ function readEvent(r: R, end: number) {
   return { time, delay }
 }
 
+/** Times, delays and relationship of one StopTimeUpdate (everything but its stop id). */
+function readStopTimes(r: R, end: number): Omit<RawStopTime, 'trip' | 'stopId'> {
+  let arr = { time: null as number | null, delay: null as number | null }
+  let dep = { time: null as number | null, delay: null as number | null }
+  let rel: number | null = null
+  while (r.pos < end) {
+    const t = r.uint32()
+    switch (t >>> 3) {
+      case F.StopTimeUpdate.arrival: arr = readEvent(r, r.uint32() + r.pos); break
+      case F.StopTimeUpdate.departure: dep = readEvent(r, r.uint32() + r.pos); break
+      case F.StopTimeUpdate.scheduleRelationship: rel = r.int32(); break
+      default: r.skipType(t & 7)
+    }
+  }
+  return { arrivalTime: arr.time, departureTime: dep.time, arrivalDelay: arr.delay, departureDelay: dep.delay, scheduleRelationship: rel === null ? null : (STU_REL[rel] ?? null) }
+}
+
 /** Calls `onTripUpdate(reader, end)` for every TripUpdate; returns the feed header. */
 function walkTripUpdates(bytes: Uint8Array, onTripUpdate: (r: R, end: number) => void): FeedHeader {
   let h: FeedHeader = { timestamp: null, incrementality: null }
@@ -366,6 +383,39 @@ export function parseTripSummaries(bytes: Uint8Array): Parsed<RawTripSummary> {
   return { header: h, items, rejected }
 }
 
+export const RawTripStop = RawStopTime.omit({ trip: true })
+export type RawTripStop = z.infer<typeof RawTripStop>
+
+/** Every stop time update of one trip, in feed order; other trips' stops are not decoded. Empty when the trip is not in the feed. */
+export function parseTripStops(bytes: Uint8Array, want: { routeId: string; directionId: number; startDate: string; startTime: string }): Parsed<RawTripStop> {
+  const items: RawTripStop[] = []
+  let rejected = 0
+  const h = walkTripUpdates(bytes, (r, end) => {
+    let trip: ReturnType<typeof readTrip> | null = null
+    const ranges: Array<[number, number]> = []
+    while (r.pos < end) {
+      const t = r.uint32()
+      const field = t >>> 3
+      if (field === F.TripUpdate.trip && (t & 7) === LEN) trip = readTrip(r, r.uint32() + r.pos)
+      else if (field === F.TripUpdate.stopTimeUpdate && (t & 7) === LEN) {
+        const stuEnd = r.uint32() + r.pos
+        ranges.push([r.pos, stuEnd])
+        r.pos = stuEnd
+      } else r.skipType(t & 7)
+    }
+    if (items.length || !trip || trip.routeId !== want.routeId || trip.directionId !== want.directionId || trip.startDate !== want.startDate || trip.startTime !== want.startTime) return
+    for (const [start, stuEnd] of ranges) {
+      r.pos = start
+      const [s, e] = stopIdRange(r, stuEnd)
+      r.pos = start
+      const parsed = RawTripStop.safeParse({ ...readStopTimes(r, stuEnd), stopId: s >= 0 ? util.utf8.read(bytes, s, e) : null })
+      if (parsed.success) items.push(parsed.data)
+      else rejected++
+    }
+  })
+  return { header: h, items, rejected }
+}
+
 /** Stop time updates at the given GTFS stop ids only (matched on raw bytes; other stops are not decoded). */
 export function parseStopTimes(bytes: Uint8Array, stopIds: readonly string[]): Parsed<RawStopTime> {
   const enc = new TextEncoder()
@@ -396,19 +446,7 @@ export function parseStopTimes(bytes: Uint8Array, stopIds: readonly string[]): P
         if (!id) continue
         // Second pass over this update only, now that it is known to be wanted.
         r.pos = start
-        let arr = { time: null as number | null, delay: null as number | null }
-        let dep = { time: null as number | null, delay: null as number | null }
-        let rel: number | null = null
-        while (r.pos < stuEnd) {
-          const u = r.uint32()
-          switch (u >>> 3) {
-            case F.StopTimeUpdate.arrival: arr = readEvent(r, r.uint32() + r.pos); break
-            case F.StopTimeUpdate.departure: dep = readEvent(r, r.uint32() + r.pos); break
-            case F.StopTimeUpdate.scheduleRelationship: rel = r.int32(); break
-            default: r.skipType(u & 7)
-          }
-        }
-        hits.push({ stopId: id, arrivalTime: arr.time, departureTime: dep.time, arrivalDelay: arr.delay, departureDelay: dep.delay, scheduleRelationship: rel === null ? null : (STU_REL[rel] ?? null) })
+        hits.push({ stopId: id, ...readStopTimes(r, stuEnd) })
       } else r.skipType(t & 7)
     }
     for (const hit of hits) {

@@ -3,7 +3,7 @@
  * server (Digitraffic JSON + HSL protobuf, time-shifted to now). The e2e
  * build has no Digitransit key, so stop departures use HSL trip updates.
  */
-import { test, expect } from './fixtures.ts'
+import { test, expect, meta } from './fixtures.ts'
 
 const enc = encodeURIComponent
 const MERGED = 'digitraffic-rail:2026-12-11:1632'
@@ -73,6 +73,97 @@ test.describe('unified explorer', () => {
     for (const t of await list.allTextContents()) expect(t).toMatch(/^Bus/)
   })
 
+  test('a search without matches says so and can be reset', async ({ page }) => {
+    await page.goto('/transport?search=zzzz')
+    await expect(page.getByText('No vehicles match.')).toBeVisible()
+    await expect(page.getByTestId('vehicle-count')).toHaveText('0')
+    await page.getByRole('button', { name: 'Reset' }).click()
+    await expect(page.getByRole('list', { name: 'Vehicles' }).getByRole('button').first()).toBeVisible()
+  })
+
+  test('following moves the map with the vehicle', async ({ page }) => {
+    // The fixtures stand still, so the selected tram is moved 11 km north between two polls.
+    let id = ''
+    let shift = 0
+    await page.route('**/api/vehicles?*', async (route) => {
+      const res = await route.fetch()
+      const doc = await res.json()
+      for (const v of doc.data) if (v.id === id) v.latitude += shift
+      await route.fulfill({ response: res, json: doc })
+    })
+    await page.goto('/transport/trams')
+    const list = page.getByRole('list', { name: 'Vehicles' }).getByRole('button')
+    await list.first().click()
+    await expect(page).toHaveURL(/selected=hsl/)
+    id = new URL(page.url()).searchParams.get('selected')!
+    await page.getByRole('checkbox', { name: /in view only/ }).click()
+    await page.getByTestId('vehicle-panel').getByRole('button', { name: 'Follow on map' }).click()
+    // "In view only" lists what the map shows, so it tells where the map is.
+    const selected = list.and(page.locator('[aria-pressed=true]'))
+    await expect(selected).toHaveCount(1)
+    shift = 0.1
+    await page.getByRole('button', { name: 'Refresh now' }).click()
+    await expect.poll(() => list.count()).toBe(1)
+    await expect(selected).toHaveCount(1)
+    // Without follow, the map stays when the vehicle moves on.
+    await page.getByTestId('vehicle-panel').getByRole('button', { name: 'Stop following' }).click()
+    shift = 0.3
+    await page.getByRole('button', { name: 'Refresh now' }).click()
+    await expect(page.getByText('No vehicles match in this view.')).toBeVisible()
+  })
+
+  test('stops appear when zoomed in, and a click opens the stop', async ({ page }) => {
+    await page.goto('/transport/ferries')
+    const note = page.getByTestId('stops-note')
+    await expect(note).toHaveText('Stops: zoom in to see them')
+    const answer = page.waitForResponse((r) => r.url().includes('/api/stops?bbox='))
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Zoom in' }).click()
+      await page.waitForTimeout(500)
+    }
+    await answer
+    await expect(note).toHaveText(/^Stops: \d+ around this view$/)
+    await page.getByRole('checkbox', { name: 'Stops on map' }).click()
+    await expect(note).toHaveCount(0)
+  })
+
+  test('a stop marker on the map opens the stop page', async ({ page }) => {
+    await page.goto('/transport/metro')
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
+    await expect(page.getByTestId('stops-note')).toBeVisible()
+    const answer = page.waitForResponse((r) => r.url().includes('/api/stops?bbox='))
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Zoom in' }).click()
+      await page.waitForTimeout(500)
+    }
+    const { data } = (await (await answer).json()) as { data: { id: string; latitude: number; longitude: number }[] }
+    await expect(page.getByTestId('stops-note')).toHaveText(/around this view/)
+    // Where each stop is on screen: web mercator at the known centre and zoom.
+    const box = (await page.locator('canvas.maplibregl-canvas').boundingBox())!
+    const size = 512 * 2 ** 13
+    const x = (lon: number) => ((lon + 180) / 360) * size
+    const y = (lat: number) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * size
+    const at = data
+      .map((s) => ({ id: s.id, x: box.x + box.width / 2 + x(s.longitude) - x(24.94), y: box.y + box.height / 2 + y(s.latitude) - y(60.19) }))
+      // Clear of the panel buttons and the legend.
+      .filter((p) => p.x > box.x + 330 && p.x < box.x + box.width - 80 && p.y > box.y + 80 && p.y < box.y + box.height - 60)
+    expect(at.length).toBeGreaterThan(0)
+    await page.mouse.click(at[0]!.x, at[0]!.y)
+    await expect(page).toHaveURL(/\/stops\/hsl%3A/)
+  })
+
+  test('a service alert can be chosen to show its routes', async ({ page }) => {
+    await page.goto('/transport?mode=metro')
+    await page.getByRole('button', { name: /^Service alerts/ }).click()
+    const alert = page.getByRole('list', { name: 'Service alerts' }).getByRole('button').first()
+    const shape = page.waitForResponse((r) => /\/api\/routes\/hsl%3A31M/.test(r.url()))
+    await alert.click()
+    expect((await shape).ok()).toBe(true)
+    await expect(alert).toHaveAttribute('aria-pressed', 'true')
+    await alert.click()
+    await expect(alert).toHaveAttribute('aria-pressed', 'false')
+  })
+
   test('pause stops live updates', async ({ page }) => {
     await page.goto('/transport/ferries')
     await expect(page.getByTestId('vehicle-count')).toHaveText(/^\d+$/)
@@ -94,6 +185,26 @@ test.describe('transport pages', () => {
     await expect(page.getByText('Merged: 2 providers')).toBeVisible()
     await expect(page.getByText(/Linked to HSL 90\/1099 by line H/)).toBeVisible()
     await expect(page.getByRole('cell', { name: '90/1099' })).toBeVisible()
+  })
+
+  test('a vehicle page shows its route and the stops of the trip', async ({ page }) => {
+    await page.goto('/transport/trams')
+    await page.getByRole('list', { name: 'Vehicles' }).getByRole('button').first().click()
+    await page.getByTestId('vehicle-panel').getByRole('link', { name: 'Details' }).click()
+    await expect(page.getByText('Route: HSL shape')).toBeVisible()
+    const trip = page.getByRole('region', { name: 'Stops of this trip' })
+    await expect(trip.locator('[aria-current=step]')).toHaveCount(1)
+    await expect(trip.locator('[aria-current=step]')).toBeInViewport()
+    // HSL's realtime feed has no timetable: no empty columns that suggest one.
+    await expect(trip.getByRole('columnheader', { name: 'Scheduled' })).toHaveCount(0)
+    await trip.locator('[aria-current=step]').getByRole('link').click()
+    await expect(page).toHaveURL(/\/stops\/hsl%3A/)
+  })
+
+  test('a train page in the explorer says its route is inferred and lists scheduled stops', async ({ page }) => {
+    await page.goto(`/transport/vehicles/${enc(`digitraffic-rail:${meta.detail.date}:${meta.detail.number}`)}`)
+    await expect(page.getByText(/^Route: inferred/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Stops of this trip' }).getByRole('columnheader', { name: 'Scheduled' })).toBeVisible()
   })
 
   test('route page lists stops, alerts and live vehicles', async ({ page }) => {
@@ -149,9 +260,9 @@ test.describe('transport pages', () => {
 test.describe('agent side', () => {
   test('the inspector accepts Phase 2 pages', async ({ page }) => {
     await page.goto(`/agent?path=${enc('/transport?mode=tram')}`)
-    const meta = page.getByTestId('response-meta')
-    await expect(meta).toContainText('text/markdown; charset=utf-8')
-    await expect(meta).toContainText('200')
+    const table = page.getByTestId('response-meta')
+    await expect(table).toContainText('text/markdown; charset=utf-8')
+    await expect(table).toContainText('200')
     await page.getByRole('tab', { name: 'Raw' }).click()
     await expect(page.locator('pre').first()).toContainText('# Live public transport in Finland')
     // Ids with encoded colons and slashes are inspectable; other shapes are not.
@@ -159,6 +270,18 @@ test.describe('agent side', () => {
     await expect(page.getByRole('button', { name: 'Use', exact: true })).toBeEnabled()
     await page.getByLabel('Custom path').fill('/api/vehicles')
     await expect(page.getByRole('button', { name: 'Use', exact: true })).toBeDisabled()
+  })
+
+  test('the inspector shows every response header and the applied filters', async ({ page }) => {
+    await page.goto(`/agent?path=${enc('/transport?mode=tram&limit=3')}`)
+    const table = page.getByTestId('response-meta')
+    await expect(table.getByRole('row', { name: /Applied filters/ })).toContainText('mode=tram')
+    await expect(table.getByRole('row', { name: /Applied filters/ })).toContainText('limit=3')
+    const headers = page.getByTestId('response-headers')
+    await headers.getByRole('button', { name: /Response headers/ }).click()
+    for (const name of ['cache-control', 'content-type', 'link', 'vary', 'x-data-freshness', 'x-request-id', 'x-resource-records']) await expect(headers.getByText(name, { exact: true })).toBeVisible()
+    await page.getByRole('checkbox', { name: /Compare all three/ }).click()
+    await expect(page.getByTestId('comparison').getByRole('row', { name: /Applied filters/ })).toContainText('mode=tram')
   })
 
   test('Phase 2 URLs negotiate HTML, Markdown and JSON', async ({ request }) => {

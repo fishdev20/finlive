@@ -60,7 +60,8 @@ export class StopService {
   }
 
   async search(q: StopsQuery): Promise<StopsResult> {
-    const wantRail = (!q.provider || q.provider.includes('digitraffic')) && (!q.mode || q.mode.includes('train')) && !q.route
+    const ids = q.id ? new Set(q.id) : null
+    const wantRail = (!ids || q.id!.some(isRailStop)) && (!q.provider || q.provider.includes('digitraffic')) && (!q.mode || q.mode.includes('train')) && !q.route
     const wantHsl = !q.provider || q.provider.includes('hsl')
     const outcomes: SourceOutcome<unknown>[] = []
     const warnings: string[] = []
@@ -82,6 +83,7 @@ export class StopService {
     const routeIds = routes ? new Set(HSL_STATIC.routes.filter((r) => routes.includes(r.shortName.toLowerCase()) || routes.includes(r.id.toLowerCase()) || routes.includes(r.routeId.toLowerCase())).map((r) => r.id)) : null
     const matched: StopMatch[] = []
     for (const s of all) {
+      if (ids && !ids.has(s.id)) continue
       if (q.mode && !s.modes.some((m) => q.mode!.includes(m))) continue
       if (routeIds && !s.routes.some((r) => routeIds.has(r))) continue
       if (q.bbox && !inBBox(s.longitude, s.latitude, q.bbox)) continue

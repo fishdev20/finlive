@@ -99,6 +99,8 @@ export const inBBox = (lon: number, lat: number, b: BBox) =>
 
 export const MAX_VEHICLES_LIMIT = 2000
 export const MAX_STOPS_LIMIT = 1000
+/** Upper bound for ?id= on /api/stops. */
+export const MAX_STOP_IDS = 100
 export const MAX_ROUTES_LIMIT = 500
 export const MAX_DISRUPTIONS_LIMIT = 200
 /** Upper bound for radius searches, in metres. */
@@ -155,6 +157,8 @@ export const StopsQuery = spatialRules(
     .object({
       provider: csv(ProviderId).optional(),
       mode: csv(TransportMode).optional(),
+      /** Comma-separated canonical stop ids, at most 100. */
+      id: csv(z.string().max(40)).refine((ids) => ids.length <= MAX_STOP_IDS, `at most ${MAX_STOP_IDS} ids`).optional(),
       /** Stops on these routes' main patterns (route names or ids). */
       route: csv(z.string().max(40)).optional(),
       search: z.string().trim().min(1).max(60).optional(),

@@ -1,19 +1,20 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { Check, Copy, Crosshair } from 'lucide-react'
-import type { TimetableEvent } from '@shared/domain'
-import { ApiRequestError, getJson, queries } from '@/lib/api'
-import { useExplorer } from '@/lib/store'
-import { formatAge, formatClock, formatCoord, formatDelay, formatTime, stationName, trainLabel } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { ErrorState, FreshnessIndicator, PixelLoader, SectionLabel, Stat, StatusBadge } from '@/components/status'
-import { TimelineStop, type TimelineTrack } from '@/components/timeline'
-import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { RailMap } from '@/features/map/rail-map'
-import { useNow } from '@/lib/use-now'
+import { TrainPageSkeleton } from '@/components/page-skeletons';
+import { ErrorState, FreshnessIndicator, SectionLabel, Stat, StatusBadge } from '@/components/status';
+import { TimelineStop, type TimelineTrack } from '@/components/timeline';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { RailMap } from '@/features/map/rail-map';
+import { getJson, isGone, queries } from '@/lib/api';
+import { formatAge, formatClock, formatCoord, formatDelay, formatTime, stationName, trainLabel } from '@/lib/format';
+import { useExplorer } from '@/lib/store';
+import { useNow } from '@/lib/use-now';
+import { cn } from '@/lib/utils';
+import type { TimetableEvent } from '@shared/domain';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Check, Copy, Crosshair } from 'lucide-react';
+import { useState } from 'react';
 
 export function TrainPage() {
   const { date, number } = useParams({ from: '/transport/trains/$date/$number' })
@@ -24,9 +25,10 @@ export function TrainPage() {
   const now = useNow(1000)
   const path = `/transport/trains/${date}/${number}`
 
-  if (train.isPending) return <PixelLoader label="Loading train" className="p-8" />
-  if (train.isError) {
-    const notFound = train.error instanceof ApiRequestError && (train.error.status === 404 || train.error.status === 400)
+  if (train.isPending) return <TrainPageSkeleton />
+  // A failed refresh keeps what is already shown; only a missing item replaces it.
+  if (!train.data || isGone(train.error)) {
+    const notFound = isGone(train.error)
     return (
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-8">
         <p className="label">Train {number} · {date}</p>
@@ -63,7 +65,7 @@ export function TrainPage() {
             <p className="label">
               {t.trainCategory ?? 'Train'} · {t.operator?.toUpperCase() ?? '—'} · {date}
             </p>
-            <FreshnessIndicator freshness={doc.freshness} />
+            <FreshnessIndicator freshness={doc.freshness} error={train.isError} />
           </div>
           <h1 className="font-pixel text-5xl leading-none sm:text-6xl">{trainLabel(t.trainType, t.trainNumber)}</h1>
           <p className="font-mono text-sm">
@@ -76,7 +78,7 @@ export function TrainPage() {
             <span className="font-mono text-meta text-muted-foreground">{t.id}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="signal" onClick={track} disabled={!p}>
+            <Button variant="primary" onClick={track} disabled={!p}>
               <Crosshair /> Track on map
             </Button>
             <CopyJson path={`/api/trains/${date}/${number}`} />

@@ -4,7 +4,7 @@ Industrial minimalism: black structure on white (or the reverse), thin rectangle
 
 - Tokens: `src/global.css`
 - Components: `src/components/ui`
-- Live showcase: run `pnpm dev` and open `/design-system`. It is not in production builds.
+- Live showcase: run `pnpm dev` and open `/design-system`, or use References › Design system in the header (the menu on small screens). Its table of contents marks the part you are reading, and section 15 previews every loading state, whole pages included. It is not in production builds.
 
 ## Rules
 
@@ -36,7 +36,9 @@ Additions to the shadcn set:
 | `warning`, `success`, `info`, `destructive-foreground` | Functional colours, each with a `-foreground` |
 | `status-on-time`, `status-delayed`, `status-cancelled`, `status-unknown` | Service status |
 | `health-ok`, `health-stale`, `health-error` | Provider and data freshness |
-| `inverse`, `inverse-foreground` | Black button, the same in both themes |
+| `skeleton`, `skeleton-mark` | Loading placeholders: the fill, and the lines or squares drawn on it |
+| `inverse`, `inverse-foreground` | Black that is the same in both themes: the fill of the `primary` button in dark mode |
+| `raised`, `raised-foreground`, `raised-shadow` | The `secondary` button: white with a black shadow, or light grey with a dark one |
 | `hard-shadow` | Colour of `shadow-hard` |
 | `map-*` | Basemap colours |
 
@@ -67,7 +69,7 @@ Sizes below body text: `text-meta` (11px) for hints and units, and the `.label` 
 
 | Component | Notes |
 | --- | --- |
-| Button | Bold Geist Sans capitals. `default` (yellow), `outline` (page colour) and `inverse` (black with a yellow edge) have a 2px edge, and `raised` adds the hard shadow. `signal` is the main action, once per page: raised yellow in light mode, raised black with yellow in dark mode. Icon buttons keep a 1px edge to match toggles and inputs. |
+| Button | Bold Geist Sans capitals. `primary`: the main action, once per page; yellow in light mode, black with a yellow edge and text in dark mode. `secondary`: the second choice beside it. Both always have the hard shadow and sink on hover. `default`: solid, the action of a form or panel. `outline`: everything else. `subtle`: small steps such as previous and next; the current one is black, or yellow in dark mode. Only `primary` and `secondary` have a shadow and move. `default`, `outline`, `subtle`, `destructive` and `ghost` stay flat and in place, and only their background changes a little under the pointer. `link` has a yellow line that grows into a full yellow fill. |
 | Timeline | `TimelineStop` draws a stop and its piece of line inside a list or table row. Solid is passed, yellow with a black casing is the stretch being travelled, dashed is ahead. The row also says the state in words. |
 | Service notices | `AlertList`. A solid band carries the severity: `destructive` severe, `warning` warning, `info` info, neutral when unrated, always with an icon and a word. A notice that does not apply now is outlined and dashed. Most serious first. |
 | Back bar | `BackBar` in the root layout. A route gets it by setting `staticData: { parent: '/routes' }`. It returns to the previous page in the app, or to the parent list when the page was opened directly. |
@@ -76,6 +78,8 @@ Sizes below body text: `text-meta` (11px) for hints and units, and the `.label` 
 | Badge | Use `outline` for repeated metadata. `default` is yellow. |
 | Table | `data-state="selected"` gives a grey fill and a yellow edge |
 | Progress | Foreground fill, always next to a printed value |
+| Scroll Area | Fades 24px at the top or bottom while more content is hidden on that side |
+| Skeleton | Only while there is no data, never during a refresh. `default` for text, `scan` for the main item of a view (once), `hatch` for map areas and unavailable content, `pixel` for large figures, `static` for repeated rows. Use the ready compositions in `src/components/skeletons.tsx` and `page-skeletons.tsx`. Reasons: `docs/LOADING_STATES.md`. |
 
 **Adding a shadcn component:** run `pnpm dlx shadcn@latest add <name>`, and check the diff if it offers to overwrite an existing file. Colours, square corners and flat shadows follow from the tokens, because the `--radius-*` tokens are 0 and `--shadow-2xs` to `--shadow-2xl` are empty. Then:
 
@@ -118,4 +122,7 @@ Colour values outside the tokens, each for a reason:
 | `index.html` theme colour, `public/favicon.svg` | Read before or outside the stylesheet |
 | `dither-rail.tsx` greyscale | Brightness input for the dither, not a displayed colour |
 | `text-white mix-blend-difference` in `ModeGlyph` | White is what makes the blend invert the M on any fill |
+| Yellow line in `Skeleton variant="scan"` | Too thin to carry meaning, and it carries none: the loading message is in words |
+| Yellow "Loading map" label | Marks the one thing the view is waiting for; it is a fill with black text, and it goes when the map appears |
+| Yellow line under `Button variant="link"` | Too thin to be the only sign on white: the bold capitals, and usually an icon, show that it is a button |
 | `bg-black/50` in the drawer overlay | Standard shadcn scrim, the same in both themes |

@@ -8,6 +8,8 @@
  * - Digitransit (POST /routing/v2/hsl/gtfs/v1): the SYNTHETIC stop-departures
  *   fixture with serviceDay moved to today (only used when the Worker has a key).
  *
+ * - /down/…: always 503, for the partial-failure tests.
+ *
  *   node scripts/fixture-server.mjs [port]   (default 4599)
  */
 import { createServer } from 'node:http'
@@ -61,6 +63,11 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsink
 createServer((req, res) => {
   const { pathname } = new URL(req.url, 'http://x')
   const file = routes[pathname]
+  // scripts/serve-partial.mjs points HSL here to simulate an outage.
+  if (pathname.startsWith('/down/')) {
+    res.statusCode = 503
+    return res.end('down')
+  }
   if (HSL_FEEDS[pathname]) {
     const feed = shiftFeed(hslDecoded[pathname], deltaMs() / 1000, timetableDeltaMs / 1000)
     res.setHeader('Content-Type', 'application/x-protobuf')

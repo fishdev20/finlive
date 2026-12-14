@@ -40,7 +40,7 @@ Status key: `[x]` done and verified · `[~]` partial, see the note · `[ ]` open
   - 456 routes, with types 0, 1, 4, 109, 701/702/704 and 900,
   - 8,381 stops,
   - shapes.
-- [x] Digitransit routing API answers 401 without `digitransit-subscription-key`. **No key is available**, so live Digitransit verification is blocked. The client is built and tested against fixtures.
+- [x] Digitransit routing API answers 401 without `digitransit-subscription-key`. No key was available at first, so the client was built and tested against fixtures. A key was added on 2026-12-13.
 - [x] `gtfs-realtime-bindings` 3.0.0 uses `protobufjs/minimal`, which has no `eval` or `new Function`. Verified in workerd through the e2e build (§10).
 - [x] Commuter-train identity checked live against Digitraffic (§4).
 
@@ -80,7 +80,7 @@ Status key: `[x]` done and verified · `[~]` partial, see the note · `[ ]` open
 - [x] Trip updates → vehicle origin, destination and next stop; stop departures (estimated)
 - [x] Service alerts → `ServiceAlert` (languages, periods, informed entities)
 - [x] Static HSL index build script and committed outputs
-- [x] Digitransit GraphQL client: key header, HTTP/GraphQL/partial errors, timeouts, 429, validation, variables, caching. **Verified against synthetic fixtures only: no key was available, live Digitransit is unverified.**
+- [x] Digitransit GraphQL client: key header, HTTP/GraphQL/partial errors, timeouts, 429, validation, variables, caching. Departures verified live on 2026-12-13; error handling verified against synthetic fixtures only.
 - [x] Deterministic fixtures: trimmed real protobuf snapshots, Digitransit JSON fixtures
 
 ## 4. Unified engine (Milestone 3)
@@ -122,7 +122,7 @@ Milestone 3 notes:
 - [x] `/transport/{buses,trams,metro,ferries}` presets (the mode is fixed; a conflicting `?mode=` returns 400)
 - [x] `/transport/vehicles/:id`, `/routes`, `/routes/:id`, `/stops/:id`, `/disruptions`
 - [x] Network dashboard: counts by mode and provider, coverage, disruptions, provider freshness; disabled sources shown as disabled
-- [x] Tactical Print kept: the existing tokens and components; no new design system
+- [x] Phase 2 was built in the existing Tactical Print system. It was replaced afterwards, as separate approved work, by the industrial system on branch `feat/industrial-design-system` (see `DESIGN_MIGRATION.md`).
 - [~] Reduced polling in a hidden tab relies on TanStack Query's `refetchIntervalInBackground: false` (global config, unchanged from Phase 1). It is not covered by a test.
 - [~] Visual check is Playwright screenshots on fixtures (desktop and Pixel 7). There was no manual check on real devices.
 
@@ -140,12 +140,27 @@ Milestone 3 notes:
   - the unknown-path example,
   - the benchmark parity key.
 
-  Results (2026-12-12):
-  - Vitest: 216 passed, 5 skipped (opt-in perf tests).
-  - Playwright: 31 passed.
+  Results:
+  - Vitest: 216 passed on 2026-12-12, 242 on 2026-12-13; 5 skipped (opt-in perf tests).
+  - Playwright: 31 passed on 2026-12-12; 172 passed on 2026-12-14, including the mobile, theme, accessibility, loading and button tests added since. Current results: `PHASE_2_AUDIT.md` §7.
 - [x] Benchmarks: browser vs direct provider vs Markdown vs JSON, on deterministic fixtures (`pnpm bench:human`)
 - [x] CPU and payload measurements on live snapshots (`pnpm bench:ingest`, local Node, **not** Workers CPU)
 - [x] README, PHASE_2_AUDIT.md
 - [x] Production build: Worker 2.16 MB raw, 351 KB gzipped. The bundle check passes: no fixture URL and no key header name in the client.
-- [-] Live Digitransit verification: blocked, no subscription key
+- [x] Live Digitransit verification (2026-12-13): three stops (bus, tram, metro) served by Digitransit, with the production build running locally in workerd
 - [-] Deploy: not done (needs explicit authorization)
+
+## 8. Gaps against the brief (found and closed 2026-12-13)
+
+The sections above follow this file's own summary of the brief. A comparison with the brief itself found these gaps:
+
+- [x] Explorer map (brief §13): stop markers from zoom 13, and an alert picker that highlights the affected routes and stops.
+- [x] Vehicle page (§14): route line on a map, the trip's stops, and alerts on the route.
+- [x] Agent Inspector (§16): all response headers and the applied filters.
+- [x] Request log (§19): `bytes`, `records`, `partial`, `stale` and `invalidRecords`.
+- [x] Benchmark (§18): seven questions answered four ways and checked for correctness (`pnpm bench:tasks`, `docs/BENCHMARKS.md`). Compressed sizes are computed, because the local servers do not compress.
+- [x] Playwright (§20): provider outage (`e2e/partial.spec.ts`), empty result, and the map following a moving vehicle.
+- [x] `PHASE_2_AUDIT.md` (§23): the thirteen sections the brief lists.
+- [x] Separate architecture documentation and benchmark report (§23): `docs/ARCHITECTURE.md` and `docs/BENCHMARKS.md`.
+
+Also fixed: `/api/sources` reported Digitransit as `ok` whenever a key was set. It now reports the outcome of the last request.

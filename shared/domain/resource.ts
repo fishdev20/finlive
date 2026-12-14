@@ -4,7 +4,7 @@
  * representation is built from the same document, human and agent views
  * cannot drift apart.
  */
-import type { Departure, IdentityResolution, Route, ServiceAlert, Stop, TransitNetworkSummary, TransitVehicle } from './transit'
+import type { Departure, IdentityResolution, Route, ServiceAlert, Stop, TransitNetworkSummary, TransitVehicle, VehicleDetail } from './transit'
 import type {
   DataSourceStatus,
   TransportMode,
@@ -171,6 +171,8 @@ export interface SourcesSummary {
   error: number
   /** Sources that are not configured in this deployment (e.g. Digitransit without a key). */
   disabled: number
+  /** Configured sources that were not requested recently: their state is unknown. */
+  idle: number
 }
 export type SourcesDocument = ResourceDocument<DataSourceStatus[], SourcesSummary, 'sources'>
 
@@ -205,7 +207,7 @@ export interface VehicleSummary {
   /** Set when the requested id is a provider record merged into this vehicle. */
   aliasOf: string | null
 }
-export type VehicleDocument = ResourceDocument<TransitVehicle, VehicleSummary, 'vehicle'>
+export type VehicleDocument = ResourceDocument<VehicleDetail, VehicleSummary, 'vehicle'>
 
 export interface RoutesSummary {
   matched: number

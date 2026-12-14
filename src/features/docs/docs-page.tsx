@@ -26,7 +26,7 @@ export function DocsPage() {
         <div className="mt-4 flex flex-wrap gap-2">
           <a href="/llms.txt" className={buttonVariants({ variant: 'outline' })}>/llms.txt</a>
           <a href="/openapi.json" className={buttonVariants({ variant: 'outline' })}>/openapi.json</a>
-          <Link to="/agent" className={buttonVariants({ variant: 'signal' })}>Try in the inspector</Link>
+          <Link to="/agent" className={buttonVariants({ variant: 'primary' })}>Try in the inspector</Link>
         </div>
       </header>
 

@@ -32,7 +32,7 @@ test('no horizontal overflow on content pages', async ({ page }) => {
   const device = page.viewportSize()!.width
   for (const path of paths) {
     await page.goto(path)
-    await expect(page.locator('h1')).toBeVisible()
+    await expect(page.locator('h1').first()).toBeVisible()
     await page.waitForLoadState('networkidle')
     expect(await page.evaluate<number>('Math.max(window.innerWidth, document.documentElement.scrollWidth)'), path).toBeLessThanOrEqual(device)
   }

@@ -20,11 +20,12 @@ import type { RailwayService } from './railway-service'
 import { SOURCES, errorMessage, outcomeState, type SourceOutcome } from './sources'
 import type { TransportService } from './transport-service'
 import { summarizeTransit } from './transport-service'
-import type { HslService } from './hsl-service'
+import type { DigitransitStatus, HslService } from './hsl-service'
 import { staticOutcome } from './stop-service'
 import { HSL_STATIC } from '../providers/hsl/static'
 
 const TOP_N = 5
+const NO_DIGITRANSIT: DigitransitStatus = { state: 'idle', fetchedAt: null, records: null, rejectedRecords: null, error: null }
 
 export function summarize(vehicles: Vehicle[], counts: { runningScheduled: number | null; cancelledScheduled: number | null } | null): NetworkSummary {
   const count = (s: Vehicle['status']) => vehicles.filter((v) => v.status === s).length
@@ -131,18 +132,22 @@ export class NetworkService {
       }
     })
     const d = SOURCES.digitransitDepartures
+    // Asked for one stop at a time, only when someone opens that stop, so this reports the last such request.
+    const last: DigitransitStatus = !digitransitConfigured
+      ? { ...NO_DIGITRANSIT, state: 'disabled', error: 'Not configured: set the DIGITRANSIT_SUBSCRIPTION_KEY secret. Stop departures use HSL trip updates meanwhile.' }
+      : ((await this.hsl.digitransitStatus()) ?? NO_DIGITRANSIT)
     list.push({
       id: d.id,
       name: d.name,
       provider: 'Digitransit (HSL)',
       endpoint: d.endpoint,
-      state: digitransitConfigured ? 'ok' : 'disabled',
-      fetchedAt: null,
-      ageSeconds: null,
+      state: last.state,
+      fetchedAt: last.fetchedAt,
+      ageSeconds: last.fetchedAt ? Math.max(0, Math.round((this.hsl.clock() - Date.parse(last.fetchedAt)) / 1000)) : null,
       ttlSeconds: d.policy.ttlSeconds,
-      records: null,
-      rejectedRecords: null,
-      error: digitransitConfigured ? null : 'Not configured: set the DIGITRANSIT_SUBSCRIPTION_KEY secret. Stop departures use HSL trip updates meanwhile.',
+      records: last.records,
+      rejectedRecords: last.rejectedRecords,
+      error: last.error,
     })
     return list
   }

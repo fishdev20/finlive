@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { BoardEntry } from '@shared/domain'
-import { ApiRequestError, queries } from '@/lib/api'
+import { isGone, queries } from '@/lib/api'
 import { formatCoord, formatDelay, formatTime, stationName, trainLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
-import { ErrorState, FreshnessIndicator, PixelLoader, SectionLabel, Stat } from '@/components/status'
+import { ErrorState, FreshnessIndicator, SectionLabel, Stat } from '@/components/status'
+import { StationPageSkeleton } from '@/components/page-skeletons'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { RailMap } from '@/features/map/rail-map'
@@ -15,9 +16,10 @@ export function StationPage() {
   const code = raw.toUpperCase()
   const board = useQuery(queries.board(code))
 
-  if (board.isPending) return <PixelLoader label="Loading station" className="p-8" />
-  if (board.isError) {
-    const notFound = board.error instanceof ApiRequestError && (board.error.status === 404 || board.error.status === 400)
+  if (board.isPending) return <StationPageSkeleton />
+  // A failed refresh keeps what is already shown; only a missing item replaces it.
+  if (!board.data || isGone(board.error)) {
+    const notFound = isGone(board.error)
     return (
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-8">
         <p className="label">Station {code}</p>
@@ -44,7 +46,7 @@ export function StationPage() {
               {station.kind.replace(/_/g, ' ')} · {station.code}
               {station.passengerTraffic ? ' · passenger traffic' : ''}
             </p>
-            <FreshnessIndicator freshness={board.data.freshness} />
+            <FreshnessIndicator freshness={board.data.freshness} error={board.isError} />
           </div>
           <h1 className="font-pixel text-5xl leading-none sm:text-6xl">{stationName(station)}</h1>
           <p className="font-mono text-xs text-muted-foreground">

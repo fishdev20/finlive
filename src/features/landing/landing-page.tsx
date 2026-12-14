@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import { ArrowRight } from 'lucide-react'
 import { queries } from '@/lib/api'
 import { formatAverageDelay } from '@/lib/format'
+import { useLoadingAnnouncement } from '@/lib/loading-announcements'
 import { buttonVariants } from '@/components/ui/button'
 import { DitherRail } from '@/components/dither-rail'
 import { FreshnessIndicator, SectionLabel, Stat } from '@/components/status'
@@ -14,6 +15,7 @@ const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, tr
 export function LandingPage() {
   const network = useQuery(queries.network())
   const n = network.data?.data
+  useLoadingAnnouncement(network.isPending ? 'Loading network statistics' : null)
   const unavailable = network.isError && !n
   const value = (v: number | null | undefined, fmt: (x: number) => string = String) =>
     unavailable ? '—' : v === null ? 'n/a' : v === undefined ? '' : fmt(v)
@@ -36,10 +38,10 @@ export function LandingPage() {
             </p>
           </motion.div>
           <div className="flex flex-wrap gap-3">
-            <Link to="/transport/trains" className={buttonVariants({ size: 'lg', variant: 'signal' })}>
+            <Link to="/transport/trains" className={buttonVariants({ size: 'lg', variant: 'primary' })}>
               Open live trains <ArrowRight />
             </Link>
-            <Link to="/agent" className={buttonVariants({ size: 'lg', variant: 'outline' })}>
+            <Link to="/agent" className={buttonVariants({ size: 'lg', variant: 'secondary' })}>
               Agent inspector
             </Link>
           </div>
@@ -55,7 +57,7 @@ export function LandingPage() {
           <h2 id="live-stats" className="label text-foreground">
             <span className="text-muted-foreground">01</span> Network now
           </h2>
-          <FreshnessIndicator freshness={network.data?.freshness} error={network.isError} />
+          <FreshnessIndicator freshness={network.data?.freshness} error={network.isError} className="max-sm:w-full" />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-5 [&>*]:border-border [&>*:not(:last-child)]:border-r max-md:[&>*:nth-child(2n)]:border-r-0 max-md:[&>*]:border-b max-md:[&>*:last-child]:col-span-2 max-md:[&>*:last-child]:border-b-0">
           <Stat label="Trains moving" value={value(n?.activeVehicles)} pixel loading={network.isPending} />
@@ -83,7 +85,7 @@ export function LandingPage() {
           </p>
           <pre tabIndex={0} className="overflow-x-auto border border-border bg-muted p-3 font-mono text-xs">{'GET /transport/trains\nAccept: text/html\n\n→ 200 text/html  (interactive app)'}</pre>
           <Link to="/transport/trains" className={cn(buttonVariants({ variant: 'link' }), 'self-start')}>
-            Open live trains
+            Open live trains <ArrowRight />
           </Link>
         </div>
         <div className="flex flex-col gap-4 p-4 sm:p-8">
@@ -98,7 +100,7 @@ export function LandingPage() {
             {'/transport/trains\n\n→ 200 text/markdown · Vary: Accept'}
           </pre>
           <Link to="/agent" className={cn(buttonVariants({ variant: 'link' }), 'self-start')}>
-            Compare representations in the inspector
+            Compare representations in the inspector <ArrowRight />
           </Link>
         </div>
       </section>

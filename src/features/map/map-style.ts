@@ -42,7 +42,7 @@ const safe = (fn: () => void) => {
 }
 
 /** Layers FinLive adds on top of the basemap. They have their own paint, set by the map components. */
-const OWN_SOURCES = new Set(['stations', 'route', 'trains', 'point', 'lines', 'stops', 'vehicles'])
+const OWN_SOURCES = new Set(['stations', 'route', 'trains', 'point', 'lines', 'stops', 'vehicles', 'alert-lines', 'alert-stops'])
 
 /** Recolours Positron for the current theme, and brings rail lines forward. Safe to call again on a theme change. */
 export function themeBasemap(map: MlMap, c: MapColors) {

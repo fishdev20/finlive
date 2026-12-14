@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { Departure } from '@shared/domain'
-import { ApiRequestError, queries } from '@/lib/api'
+import { isGone, queries } from '@/lib/api'
 import { formatCoord, formatDelay, formatTime, modeLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ErrorState, FreshnessIndicator, PixelLoader, SectionLabel, Stat } from '@/components/status'
+import { ErrorState, FreshnessIndicator, SectionLabel, Stat } from '@/components/status'
+import { StopPageSkeleton } from '@/components/page-skeletons'
 import { TransitMap } from '@/features/map/transit-map'
 import { ModeGlyph, ModeTag, Warnings } from './common'
 import { AlertList } from './disruptions-page'
@@ -25,9 +26,10 @@ export function StopPage() {
     enabled: Boolean(q.data),
   })
 
-  if (q.isPending) return <PixelLoader label="Loading stop" className="p-8" />
-  if (q.isError) {
-    const gone = q.error instanceof ApiRequestError && (q.error.status === 404 || q.error.status === 400)
+  if (q.isPending) return <StopPageSkeleton />
+  // A failed refresh keeps what is already shown; only a missing item replaces it.
+  if (!q.data || isGone(q.error)) {
+    const gone = isGone(q.error)
     return (
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-8">
         <p className="label">Stop {id}</p>
@@ -50,7 +52,7 @@ export function StopPage() {
               ))}
               {stop.platform ? `· platform ${stop.platform}` : ''}
             </p>
-            <FreshnessIndicator freshness={doc.freshness} />
+            <FreshnessIndicator freshness={doc.freshness} error={q.isError} />
           </div>
           <h1 className="font-pixel text-5xl leading-none sm:text-6xl">{stop.name}</h1>
           <p className="font-mono text-xs text-muted-foreground">{formatCoord(stop.latitude, stop.longitude)}</p>

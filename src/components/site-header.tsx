@@ -39,7 +39,11 @@ const REFERENCES = [
       { href: '/openapi.json', label: '/openapi.json', note: 'OpenAPI 3.1' },
     ],
   },
-] as const
+  // Same condition as its route in router.tsx, so production builds have neither.
+  ...(import.meta.env.DEV || import.meta.env.VITE_SHOWCASE === '1'
+    ? [{ title: 'For developers', links: [{ href: '/design-system', label: 'Design system', note: 'Not in production' }] }]
+    : []),
+]
 
 export function Wordmark({ className }: { className?: string }) {
   return (

@@ -1,11 +1,10 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { AnimatePresence } from 'motion/react'
 import { PanelLeftClose, PanelLeftOpen, Pause, Play, RefreshCw, X } from 'lucide-react'
 import { MAX_TRAINS_LIMIT, OperationalStatus, type TrainsQueryInput, type Vehicle } from '@shared/domain'
 import { queries } from '@/lib/api'
-import { buildRailGraph, routeAlongTrack, type LonLat } from '@shared/rail-route'
 import { useExplorer, parseTrainId } from '@/lib/store'
 import { STATUS_LABEL, formatAge, formatClock, formatCoord, formatDelay, formatTime, stationName, trainLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -18,12 +17,14 @@ import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ErrorState, FreshnessIndicator, PixelLoader, StatusBadge, StatusGlyph } from '@/components/status'
+import { ErrorState, FreshnessIndicator, StatusBadge, StatusGlyph } from '@/components/status'
 import { useNow } from '@/lib/use-now'
+import { ListSkeleton, VehicleCardsSkeleton, VehicleDetailsSkeleton } from '@/components/skeletons'
 import { DetailsPanel, ListPanel } from './explorer-panel'
 import { useListDrawer } from './use-list-drawer'
 import { RailMap } from './rail-map'
 import { RouteKey } from './route-key'
+import { useRailRoute } from './use-rail-route'
 
 const STATUS_OPTIONS = ['all', ...OperationalStatus.options] as const
 
@@ -48,7 +49,6 @@ export function TrainsMapPage() {
   const trains = useQuery(queries.trains(query, live))
   const network = useQuery({ ...queries.network(), refetchInterval: live ? 15_000 : false })
   const stations = useQuery(queries.stations())
-  const allStations = useQuery({ ...queries.allStations(), enabled: Boolean(selectedTrainId) })
 
   const vehicles = trains.data?.data
   // Keep showing the last known record of a selected train that is filtered out or briefly missing.
@@ -57,31 +57,10 @@ export function TrainsMapPage() {
   if (found && found !== lastSelected) setLastSelected(found)
   const selected = found ?? (lastSelected?.id === selectedTrainId ? lastSelected : null)
 
-  const selectedIds = selectedTrainId ? parseTrainId(selectedTrainId) : null
-  const trainDetail = useQuery({ ...queries.train(selectedIds?.date ?? '', selectedIds?.number ?? ''), enabled: Boolean(selectedIds) })
+  /** A link named a train, and the first list has not arrived yet. */
+  const selectionLoading = selectedTrainId !== null && !selected && trains.isPending
 
-  // Selected route along the real track: every operating point the train passes, map-matched
-  // onto the Digitraffic centreline network. Falls back to straight stop-to-stop lines if the
-  // network asset is unavailable.
-  const railNetwork = useQuery({ ...queries.railNetwork(), enabled: Boolean(selectedTrainId) })
-  const railGraph = useMemo(() => (railNetwork.data ? buildRailGraph(railNetwork.data) : null), [railNetwork.data])
-  // Keyed on the route itself, not the whole response: the detail refetches every 20 s, and TanStack
-  // Query keeps the same routeStations array reference while it is unchanged, so matching runs once per train.
-  const routeStations = trainDetail.data?.data.routeStations
-  const stopKey = trainDetail.data?.data.timetable.map((e) => e.station.code).join(' ')
-  const routeResult = useMemo(() => {
-    const all = allStations.data?.data
-    if (!routeStations || !all) return null
-    const byCode = new Map(all.map((s) => [s.code, [s.longitude, s.latitude] as LonLat]))
-    if (railGraph) {
-      const points = routeStations.map((c) => byCode.get(c)).filter((p): p is LonLat => Boolean(p))
-      const r = routeAlongTrack(railGraph, points)
-      return { coordinates: r.coordinates, alongTrack: r.unmatchedLegs === 0 }
-    }
-    if (!railNetwork.isError || !stopKey) return null
-    const stops = stopKey.split(' ').filter((c, i, arr) => i === 0 || c !== arr[i - 1])
-    return { coordinates: stops.map((c) => byCode.get(c)).filter((p): p is LonLat => Boolean(p)), alongTrack: false }
-  }, [routeStations, stopKey, allStations.data, railGraph, railNetwork.isError])
+  const routeResult = useRailRoute(selectedTrainId ? parseTrainId(selectedTrainId) : null)
   const route = routeResult?.coordinates ?? null
 
   // 'unknown' groups trains without a type; it is not a filterable value.
@@ -94,7 +73,7 @@ export function TrainsMapPage() {
     void queryClient.invalidateQueries({ queryKey: ['network'] })
   }
 
-  const { list, style } = useListDrawer(sidebarOpen, setSidebarOpen, Boolean(selected || selectedStation))
+  const { list, style } = useListDrawer(sidebarOpen, setSidebarOpen, Boolean(selected || selectedStation) || selectionLoading)
 
   return (
     <div ref={fullscreenRef} style={style} className="relative isolate flex h-[calc(100svh-3rem-1px)] shrink-0 overflow-hidden bg-background">
@@ -226,7 +205,7 @@ export function TrainsMapPage() {
                 Show stations
               </Label>
               {activeFilters ? (
-                <Button variant="link" size="xs" className="font-mono text-meta uppercase" onClick={resetFilters}>
+                <Button variant="link" size="xs" onClick={resetFilters}>
                   Reset filters
                 </Button>
               ) : null}
@@ -236,7 +215,7 @@ export function TrainsMapPage() {
 
         {/* Keyboard-accessible list: the map canvas itself is not focusable per train. */}
         <ScrollArea className="min-h-0 flex-1">
-          {trains.isPending && <PixelLoader label="Loading trains" className="p-3" />}
+          {trains.isPending && <VehicleCardsSkeleton label="Loading trains" kind="train" />}
           {trains.isError && !trains.data && <ErrorState error={trains.error} onRetry={() => void trains.refetch()} className="m-3" />}
           {vehicles && vehicles.length === 0 && <p className="p-3 font-mono text-xs">No trains match these filters.</p>}
           <ul aria-label="Trains">
@@ -299,8 +278,8 @@ export function TrainsMapPage() {
         <Legend />
       </section>
       <AnimatePresence>
-        {selected && <VehiclePanel key="vehicle" vehicle={selected} onClose={() => selectTrain(null)} routeShown={route?.length ? (routeResult!.alongTrack ? 'track' : 'approximate') : null} />}
-        {selectedStation && !selected && (
+        {(selected || selectionLoading) && <VehiclePanel key="vehicle" vehicle={selected} onClose={() => selectTrain(null)} routeShown={route?.length ? (routeResult!.alongTrack ? 'track' : 'approximate') : null} />}
+        {selectedStation && !selected && !selectionLoading && (
           <StationPanel key="station" code={selectedStation} name={stations.data?.data.find((s) => s.code === selectedStation)?.name} onClose={() => selectStation(null)} />
         )}
       </AnimatePresence>
@@ -339,12 +318,13 @@ function Legend() {
   )
 }
 
-function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle; onClose: () => void; routeShown: 'track' | 'approximate' | null }) {
+/** `vehicle` is null while the first list loads: the panel is open with placeholders, and fills in place. */
+function VehiclePanel({ vehicle: v, onClose, routeShown }: { vehicle: Vehicle | null; onClose: () => void; routeShown: 'track' | 'approximate' | null }) {
   const now = useNow(1000)
-  const detailPath = v.departureDate ? `/transport/trains/${v.departureDate}/${v.vehicleNumber}` : null
+  const detailPath = v?.departureDate ? `/transport/trains/${v.departureDate}/${v.vehicleNumber}` : null
   return (
-    <DetailsPanel label={`Train ${trainLabel(v.trainType, v.vehicleNumber)}`} testId="vehicle-panel" className="w-[300px]" onClose={onClose}>
-      {(close) => (
+    <DetailsPanel label={v ? `Train ${trainLabel(v.trainType, v.vehicleNumber)}` : 'Train details'} testId="vehicle-panel" className="w-[300px]" onClose={onClose}>
+      {(close) => !v ? <VehicleDetailsSkeleton label="Loading train details" fields={['Speed', 'Delay', 'Status', 'Next stop']} links={2} closeLabel="Close train details" onClose={close} /> : (
         <>
       <CardHeader className="border-b border-border p-3">
         <p className="label">{v.trainCategory ?? 'Train'} · {v.operator?.toUpperCase() ?? '—'}</p>
@@ -424,7 +404,7 @@ function StationPanel({ code, name, onClose }: { code: string; name?: string; on
       </CardHeader>
       <CardContent className="p-3">
         <p className="label mb-1">Next departures</p>
-        {board.isPending && <PixelLoader />}
+        {board.isPending && <ListSkeleton />}
         {board.isError && <p className="font-mono text-xs">{board.error.message}</p>}
         <ul className="font-mono text-xs">
           {board.data?.data.departures.slice(0, 5).map((d) => (

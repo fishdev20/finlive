@@ -16,7 +16,9 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] transition-[color,box-shadow] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        // The scroll padding keeps an item that gets the focus clear of the fade. With the focus on
+        // the area itself there is no fade, because it would hide the focus line.
+        className="size-full scroll-py-6 rounded-[inherit] fade-scroll-edges focus-visible:mask-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

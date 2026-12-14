@@ -18,8 +18,9 @@ import type {
   VehicleDocument,
   VehiclesDocument,
 } from '@shared/domain'
+import type { SourcesDocument } from '@shared/domain'
 import { DIGITRANSIT_URL, ENV_WITH_DIGITRANSIT, HSL_BASE_URL, fixtureFetch, meta, testApp } from '../helpers'
-import { digitransitFixture, hslMeta } from '../hsl-fixtures'
+import { decodeFeed, digitransitFixture, encodeFeed, hslFixture, hslMeta } from '../hsl-fixtures'
 
 const json = async <T>(res: Response) => (await res.json()) as T
 const RAIL_1632 = `digitraffic-rail:${hslMeta.duplicate.digitraffic.date}:${hslMeta.duplicate.digitraffic.number}`
@@ -64,6 +65,22 @@ describe('unified vehicles', () => {
     // Rail keeps the delay; HSL contributes its route.
     expect(merged.delaySeconds).not.toBeNull()
     expect(merged.routeId).toBe('hsl:3001H')
+  })
+
+  it('warns about possible duplicate trains on the list, not on the page of an unrelated vehicle', async () => {
+    // Move the HSL copy of the duplicated train far away, so the pair conflicts instead of merging.
+    const feed = decodeFeed(hslFixture('vehicle-positions.pb'))
+    feed.entity.find((e) => e.vehicle?.vehicle?.id === hslMeta.duplicate.hsl)!.vehicle.position.latitude = 61.5
+    const moved = new Uint8Array(encodeFeed(feed))
+    const app = () => testApp({ fetch: fixtureFetch((url) => (url.pathname.includes('vehicle-positions') ? new Response(moved) : undefined)) })
+    const list = await json<VehiclesDocument>(await app().request('/api/vehicles?limit=500'))
+    expect(list.summary.identity.conflict).toBe(2)
+    expect(list.warnings?.join(' ')).toMatch(/could not be matched safely/)
+    const tram = list.data.find((v) => v.mode === 'tram')!
+    expect((await json<VehicleDocument>(await app().request(`/api/vehicles/${enc(tram.id)}`))).warnings).toEqual([])
+    const train = await json<VehicleDocument>(await app().request(`/api/vehicles/${enc(HSL_1099)}`))
+    expect(train.data.identity).toBe('conflict')
+    expect(train.data.identityNote).toBeTruthy()
   })
 
   it('resolves the merged HSL record id to the unified vehicle', async () => {
@@ -401,5 +418,120 @@ describe('negotiated Phase 2 pages', () => {
   it('the request date shown in fixtures matches the Phase 1 clock', () => {
     // Guards the fixture shift: HSL and Digitraffic fixtures share one clock.
     expect(hslMeta.baseTime).toBe(new Date(meta.baseTime).toISOString())
+  })
+})
+
+describe('vehicle detail', () => {
+  it('lists the stops of an HSL trip, with the next stop marked and no invented schedule', async () => {
+    const t = testApp()
+    const list = await json<VehiclesDocument>(await t.request('/api/vehicles?mode=tram&limit=500'))
+    const tram = list.data.find((v) => v.origin && v.nextStop)!
+    const doc = await json<VehicleDocument>(await t.request(`/api/vehicles/${enc(tram.id)}`))
+    const stops = doc.data.tripStops!
+    expect(doc.data.tripStopsSource).toBe('hsl-trip-updates')
+    expect(stops[0]!.stop.id).toBe(tram.origin!.id)
+    expect(stops.at(-1)!.stop.id).toBe(tram.destination!.id)
+    expect(stops.filter((s) => s.state === 'next').map((s) => s.stop.id)).toEqual([tram.nextStop!.id])
+    expect(stops.every((s) => s.scheduledAt === null && s.delaySeconds === null)).toBe(true)
+  })
+
+  it('gives a train its Digitraffic timetable, and Markdown lists the same stops', async () => {
+    const t = testApp()
+    const id = `digitraffic-rail:${meta.detail.date}:${meta.detail.number}`
+    const doc = await json<VehicleDocument>(await t.request(`/api/vehicles/${enc(id)}`))
+    expect(doc.data.tripStopsSource).toBe('digitraffic')
+    expect(doc.data.tripStops!.every((s) => s.scheduledAt !== null)).toBe(true)
+    const md = await (await t.request(`/transport/vehicles/${enc(id)}`, 'text/markdown')).text()
+    for (const s of doc.data.tripStops!) expect(md).toContain(`/stops/${enc(s.stop.id)}`)
+  })
+
+  it('a failing timetable is a warning, not an error', async () => {
+    const f = fixtureFetch((url) => (url.pathname.startsWith('/api/v1/trains/') ? new Response('down', { status: 503 }) : undefined))
+    const res = await testApp({ fetch: f }).request(`/api/vehicles/${enc(RAIL_1632)}`)
+    expect(res.status).toBe(200)
+    const doc = await json<VehicleDocument>(res)
+    expect(doc.data.tripStops).toBeNull()
+    expect(doc.warnings?.join(' ')).toMatch(/timetable of this train is unavailable/)
+  })
+})
+
+describe('stops by id', () => {
+  it('returns exactly the requested stops from both providers', async () => {
+    const doc = await json<StopsDocument>(await testApp().request(`/api/stops?id=${enc(`${BUSY_STOP},digitraffic-rail:HKI`)}`))
+    expect(doc.data.map((s) => s.id).sort()).toEqual(['digitraffic-rail:HKI', BUSY_STOP].sort())
+  })
+  it('does not load railway stations for HSL ids, and rejects too many ids', async () => {
+    const f = fixtureFetch()
+    const t = testApp({ fetch: f })
+    await t.request(`/api/stops?id=${enc(BUSY_STOP)}`)
+    expect(f.calls).toEqual([])
+    expect((await t.request(`/api/stops?id=${Array.from({ length: 101 }, (_, i) => `hsl:${i}`).join(',')}`)).status).toBe(400)
+  })
+})
+
+describe('Digitransit in /api/sources', () => {
+  const row = async (t: ReturnType<typeof testApp>) => (await json<SourcesDocument>(await t.request('/api/sources'))).data.find((s) => s.id === 'digitransit.departures')!
+  const board = `/api/stops/${enc(BUSY_STOP)}/departures`
+
+  it('is idle until asked, then reports what happened, and forgets after 15 minutes', async () => {
+    const f = fixtureFetch()
+    const t = testApp({ fetch: f, env: ENV_WITH_DIGITRANSIT })
+    expect(await row(t)).toMatchObject({ state: 'idle', fetchedAt: null })
+    // Looking at the status never spends a Digitransit request.
+    expect(f.calls.some((c) => c.startsWith(DIGITRANSIT_URL))).toBe(false)
+    await t.request(board)
+    expect(await row(t)).toMatchObject({ state: 'ok', records: 4, rejectedRecords: 1, error: null })
+    t.advance(16 * 60_000)
+    expect(await row(t)).toMatchObject({ state: 'idle' })
+  })
+
+  it('reports a failing Digitransit as an error, not ok', async () => {
+    const f = fixtureFetch((url) => (url.href === DIGITRANSIT_URL ? new Response('nope', { status: 401 }) : undefined))
+    const t = testApp({ fetch: f, env: ENV_WITH_DIGITRANSIT })
+    await t.request(board)
+    expect((await row(t)).state).toBe('error')
+    expect((await row(t)).error).toBeTruthy()
+  })
+})
+
+describe('request log', () => {
+  it('records size, record count and dropped records of a complete response', async () => {
+    const t = testApp()
+    const res = await t.request('/api/vehicles?provider=hsl&limit=5')
+    const bytes = (await res.arrayBuffer()).byteLength
+    expect(t.logs[0]).toMatchObject({ bytes, records: 5, partial: false, stale: false, invalidRecords: 1 })
+  })
+
+  it('marks a response with a failed provider as partial', async () => {
+    const t = testApp({ fetch: hslDown() })
+    await t.request('/transport', 'text/markdown')
+    expect(t.logs[0]).toMatchObject({ status: 200, partial: true, stale: false })
+  })
+
+  it('marks a partial GraphQL answer as partial, also from the cache', async () => {
+    const f = fixtureFetch((url) => (url.href === DIGITRANSIT_URL ? Response.json(digitransitFixture('stop-departures-partial.json')) : undefined))
+    const t = testApp({ fetch: f, env: ENV_WITH_DIGITRANSIT })
+    await t.request(`/api/stops/${enc(BUSY_STOP)}/departures`)
+    await t.request(`/api/stops/${enc(BUSY_STOP)}/departures`)
+    expect(t.logs.map((l) => l.partial)).toEqual([true, true])
+  })
+
+  it('marks a stale response', async () => {
+    let down = false
+    const t = testApp({ fetch: fixtureFetch((url) => (down && url.origin === HSL_BASE_URL ? new Response('down', { status: 503 }) : undefined)) })
+    await t.request('/api/vehicles?provider=hsl')
+    down = true
+    t.advance(25_000)
+    await t.request('/api/vehicles?provider=hsl')
+    expect(t.logs.at(-1)).toMatchObject({ stale: true })
+  })
+
+  it('has a size but no record facts for the app shell and errors', async () => {
+    const t = testApp()
+    const html = await t.request('/transport', 'text/html')
+    expect(t.logs.at(-1)).toMatchObject({ bytes: (await html.arrayBuffer()).byteLength, records: null, partial: null, stale: null })
+    await t.request('/api/nope')
+    expect(t.logs.at(-1)).toMatchObject({ status: 404, records: null })
+    expect(t.logs.at(-1)!.bytes).toBeGreaterThan(0)
   })
 })

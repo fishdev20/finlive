@@ -24,6 +24,12 @@ const SEVERITY: Record<Severity, { rank: number; label: string; icon: LucideIcon
   unknown: { rank: 3, label: 'Unrated', icon: CircleHelp, text: 'text-foreground', card: 'border-border', band: 'border-border bg-muted text-foreground' },
 }
 
+/** Icon of a severity, named for screen readers. */
+export function SeverityIcon({ severity, className }: { severity: Severity; className?: string }) {
+  const { icon: Icon, label, text } = SEVERITY[severity]
+  return <Icon role="img" aria-label={label} className={cn('size-3.5 shrink-0', text, className)} />
+}
+
 /** Figure in the colour of its severity. Zero stays neutral: there is nothing to look at. */
 function SeverityStat({ severity, count }: { severity: Severity; count: number }) {
   const { label, icon: Icon, text } = SEVERITY[severity]

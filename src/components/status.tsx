@@ -5,6 +5,7 @@ import { useNow } from '@/lib/use-now'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 
 /** shadcn Spinner (the pixel glyph) with a caption, announced politely. */
@@ -125,7 +126,15 @@ export function Stat({
     <div className={cn('flex min-w-0 flex-col gap-2 border-border p-4 md:first:pl-8', className)}>
       <span className="label">{label}</span>
       <span className={cn('truncate tabular-nums', pixel ? 'font-pixel text-[2.5rem] leading-none' : 'font-mono text-2xl', accent && 'text-warning')}>
-        {loading ? <PixelLoader label="" /> : value}
+        {loading ? (
+          // One line high in the value's own type, so the value arrives without a shift.
+          <span className="flex h-lh items-center">
+            <Skeleton variant={pixel ? 'pixel' : 'default'} className={pixel ? 'h-8 w-16' : 'h-5 w-24'} aria-hidden />
+            <span className="sr-only">loading</span>
+          </span>
+        ) : (
+          value
+        )}
       </span>
       {hint && <span className="font-mono text-meta text-muted-foreground">{hint}</span>}
     </div>
@@ -143,7 +152,7 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
       <AlertDescription className="max-w-prose text-foreground">{message}</AlertDescription>
       {onRetry && (
         <AlertAction className="static mt-1">
-          <Button variant="link" className="font-mono text-xs uppercase tracking-wider" onClick={onRetry}>
+          <Button variant="link" onClick={onRetry}>
             Retry
           </Button>
         </AlertAction>

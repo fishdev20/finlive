@@ -2,14 +2,16 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import type { TransportMode } from '@shared/domain'
-import { ApiRequestError, queries } from '@/lib/api'
+import { isGone, queries } from '@/lib/api'
 import { MODE_PLURAL, formatTime, modeLabel, stopName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ErrorState, FreshnessIndicator, PixelLoader, SectionLabel, Stat } from '@/components/status'
+import { ErrorState, FreshnessIndicator, SectionLabel, Stat } from '@/components/status'
+import { RoutePageSkeleton } from '@/components/page-skeletons'
+import { RouteCardsSkeleton } from '@/components/skeletons'
 import { TransitMap, type LonLat } from '@/features/map/transit-map'
 import { ModeGlyph, ModeTag, Warnings } from './common'
 import { AlertList } from './disruptions-page'
@@ -47,7 +49,7 @@ export function RoutesPage() {
         </div>
       </header>
       <div className="p-4 sm:p-8">
-        {q.isPending && <PixelLoader label="Loading routes" />}
+        {q.isPending && <RouteCardsSkeleton />}
         {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
         {q.data && (
           <>
@@ -93,9 +95,10 @@ export function RoutePage() {
   }, [pattern, routeStops.data])
   const navigate = useNavigate()
 
-  if (q.isPending) return <PixelLoader label="Loading route" className="p-8" />
-  if (q.isError) {
-    const gone = q.error instanceof ApiRequestError && (q.error.status === 404 || q.error.status === 400)
+  if (q.isPending) return <RoutePageSkeleton />
+  // A failed refresh keeps what is already shown; only a missing item replaces it.
+  if (!q.data || isGone(q.error)) {
+    const gone = isGone(q.error)
     return (
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-8">
         <p className="label">Route {id}</p>
@@ -113,7 +116,7 @@ export function RoutePage() {
             <p className="label flex items-center gap-2">
               <ModeTag mode={r.mode} /> · HSL
             </p>
-            <FreshnessIndicator freshness={doc.freshness} />
+            <FreshnessIndicator freshness={doc.freshness} error={q.isError} />
           </div>
           <h1 className="font-pixel text-6xl leading-none">{r.shortName}</h1>
           {r.longName && <p className="text-sm">{r.longName}</p>}

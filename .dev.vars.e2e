@@ -1,0 +1,4 @@
+# Used only by the Playwright build (CLOUDFLARE_ENV=e2e), instead of .dev.vars.
+# The key is deliberately empty: e2e tests cover the fallback without Digitransit,
+# and a developer's real key must not reach the test build. Never put a key here.
+DIGITRANSIT_SUBSCRIPTION_KEY=

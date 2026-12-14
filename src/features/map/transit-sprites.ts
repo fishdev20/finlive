@@ -118,10 +118,37 @@ function arrow(derived: boolean, c: MapColors) {
   return ctx.getImageData(0, 0, canvas.width, canvas.height)
 }
 
+/** A stop named by a service alert: an upward triangle with "!", a shape no vehicle uses. */
+function alertMarker(c: MapColors) {
+  const size = 19
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size * RATIO
+  const ctx = canvas.getContext('2d')!
+  ctx.scale(RATIO, RATIO)
+  ctx.beginPath()
+  ctx.moveTo(size / 2, 1.5)
+  ctx.lineTo(size - 1, size - 2)
+  ctx.lineTo(1, size - 2)
+  ctx.closePath()
+  ctx.fillStyle = c.land
+  ctx.fill()
+  ctx.lineWidth = 2
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = c.delayed
+  ctx.stroke()
+  ctx.fillStyle = c.ink
+  ctx.font = 'bold 11px ui-monospace, monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('!', size / 2, size * 0.62)
+  return ctx.getImageData(0, 0, canvas.width, canvas.height)
+}
+
 export const iconName = (mode: SpriteMode, state: OperationalStatus | 'selected') => `${mode}-${state}`
 
 export function addTransitImages(map: MlMap, c: MapColors) {
   for (const mode of SPRITE_MODES) for (const state of STATES) putImage(map, iconName(mode, state), marker(mode, state, c), RATIO)
+  putImage(map, 'alert', alertMarker(c), RATIO)
   putImage(map, 'heading', arrow(false, c), RATIO)
   putImage(map, 'heading-derived', arrow(true, c), RATIO)
 }

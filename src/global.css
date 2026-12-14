@@ -41,6 +41,14 @@
     --animate-blink: blink 1.2s steps(1, end) infinite;
     --animate-pixel: pixel 0.9s steps(1, end) infinite;
 
+    /* One pass of the skeleton's line, then a pause. */
+    --animate-scan: scan 2.4s linear infinite;
+
+    @keyframes scan {
+        60%, 100% {
+            translate: 100% 0;
+        }
+    }
     @keyframes blink {
         50% {
             opacity: 0;
@@ -63,6 +71,8 @@
     --color-inverse: var(--inverse);
     --color-inverse-foreground: var(--inverse-foreground);
     --color-border-subtle: var(--border-subtle);
+    --color-skeleton: var(--skeleton);
+    --color-skeleton-mark: var(--skeleton-mark);
     --color-destructive-foreground: var(--destructive-foreground);
     --color-warning: var(--warning);
     --color-warning-foreground: var(--warning-foreground);
@@ -105,6 +115,8 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    --color-raised: var(--raised);
+    --color-raised-foreground: var(--raised-foreground);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -159,7 +171,12 @@
 
     /* Additions to the shadcn set. */
     --border-subtle: #dbdbdd;
+    --skeleton: #e8e8ea;
+    --skeleton-mark: #cfcfd3;
     --hard-shadow: #030303;
+    --raised: #fdfdfd;
+    --raised-foreground: #030303;
+    --raised-shadow: #030303;
     --inverse: #030303;
     --inverse-foreground: #fdfdfd;
     --warning: #9c4a00;
@@ -226,7 +243,12 @@
     --sidebar-ring: #ffd641;
 
     --border-subtle: #3f3f46;
+    --skeleton: #2f2f34;
+    --skeleton-mark: #4a4a52;
     --hard-shadow: #dbdbdd;
+    --raised: #dbdbdd;
+    --raised-foreground: #030303;
+    --raised-shadow: #2a2a2e;
     --inverse: #030303;
     --inverse-foreground: #fdfdfd;
     --warning: #ff9f5a;
@@ -285,6 +307,29 @@
 @utility bg-dither {
     background-image: radial-gradient(var(--foreground) 0.6px, transparent 0.7px);
     background-size: 4px 4px;
+}
+
+/*
+ * Fades the top and bottom of a ScrollArea viewport where more content is hidden. Base UI
+ * sets the two variables to the hidden distance, so the fade grows in with the first pixels
+ * of scrolling and is gone at either end.
+ */
+@utility fade-scroll-edges {
+    --fade-top: min(24px, var(--scroll-area-overflow-y-start, 0px));
+    --fade-bottom: min(24px, var(--scroll-area-overflow-y-end, 0px));
+    mask-image: linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent);
+}
+
+/* Skeleton textures: hard edges, drawn on top of the fill. Not named bg-*, so they combine with a background colour. */
+@utility texture-hatch {
+    background-image: repeating-linear-gradient(-45deg, var(--skeleton-mark) 0 1px, transparent 1px 7px);
+}
+@utility texture-pixels {
+    background-image: repeating-conic-gradient(var(--skeleton-mark) 0 25%, transparent 0 50%);
+    background-size: 8px 8px;
+}
+@utility texture-scan {
+    background-image: linear-gradient(to right, transparent calc(100% - 12px), color-mix(in srgb, var(--primary) 20%, transparent) 0 calc(100% - 2px), var(--primary) 0);
 }
 
 /* MapLibre controls: square frame, flat, themed. */

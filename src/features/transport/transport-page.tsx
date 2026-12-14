@@ -10,8 +10,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { AnimatePresence } from 'motion/react'
-import { Crosshair, PanelLeftClose, PanelLeftOpen, Pause, Play, RefreshCw, X } from 'lucide-react'
-import { inBBox, type BBox, type TransitVehicle, type TransportMode, type VehiclesQueryInput } from '@shared/domain'
+import { Crosshair, PanelLeftClose, PanelLeftOpen, Pause, Play, RefreshCw, TriangleAlert, X } from 'lucide-react'
+import { inBBox, type BBox, type ServiceAlert, type TransitVehicle, type TransportMode, type VehiclesQueryInput } from '@shared/domain'
 import { queries } from '@/lib/api'
 import { MODE_PLURAL, OCCUPANCY_LABEL, PROVIDER_LABEL, compass, formatAge, formatClock, formatDelay, formatSpeed, modeLabel, stopName } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -25,13 +25,17 @@ import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ErrorState, FreshnessIndicator, PixelLoader, StatusBadge } from '@/components/status'
+import { ErrorState, FreshnessIndicator, StatusBadge } from '@/components/status'
+import { VehicleCardsSkeleton, VehicleDetailsSkeleton } from '@/components/skeletons'
 import { DetailsPanel, ListPanel } from '@/features/map/explorer-panel'
 import { useListDrawer } from '@/features/map/use-list-drawer'
-import { TransitMap, type LonLat } from '@/features/map/transit-map'
+import { TransitMap } from '@/features/map/transit-map'
 import { RouteKey } from '@/features/map/route-key'
 import { IdentityBadge, ModeGlyph, Warnings } from './common'
 import { isHslId, useDerivedHeadings } from './derived-heading'
+import { SeverityIcon } from './disruptions-page'
+import { useAlertOverlay, useStopsInView } from './use-map-overlays'
+import { ROUTE_NOTE, useVehicleRoute, type VehicleRoute } from './use-vehicle-route'
 
 /** URL search parameters of the explorer (validated by the router, see router.tsx). */
 interface TransportSearch {
@@ -66,6 +70,10 @@ export function TransportPage() {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [inViewOnly, setInViewOnly] = useState(false)
   const [viewport, setViewport] = useState<BBox | null>(null)
+  const [zoom, setZoom] = useState(0)
+  const [showStops, setShowStops] = useState(true)
+  /** The service alert whose routes are drawn on the map. */
+  const [alertId, setAlertId] = useState<string | null>(null)
   const [text, setText] = useState(search.search ?? '')
 
   const setSearch = (patch: Partial<TransportSearch>) =>
@@ -111,16 +119,17 @@ export function TransportPage() {
   if (found && found !== lastSelected) setLastSelected(found)
   const selected = found ?? (lastSelected?.id === selectedId ? lastSelected : null)
 
-  // Route line of the selected HSL vehicle: the pattern in its direction, from the operator's shape.
-  const routeId = selected?.routeId && isHslId(selected.routeId) ? selected.routeId : null
-  const route = useQuery({ ...queries.route(routeId ?? ''), enabled: Boolean(routeId), refetchInterval: false })
-  const lines = useMemo<LonLat[][] | null>(() => {
-    const patterns = route.data?.data.patterns
-    if (!patterns || !selected) return null
-    const dir = selected.trip?.directionId
-    const ordered = [...patterns].sort((a, b) => Number(b.directionId === dir) - Number(a.directionId === dir) || (b.trips ?? 0) - (a.trips ?? 0))
-    return ordered[0]?.coordinates ? [ordered[0].coordinates] : null
-  }, [route.data, selected])
+  /** A link named a vehicle, and the first list has not arrived yet. */
+  const selectionLoading = selectedId !== null && !selected && vehiclesQuery.isPending
+
+  const { lines, basis } = useVehicleRoute(selected)
+
+  const alertsQuery = useQuery({ ...queries.disruptions({ mode: modes.length ? modes.join(',') : undefined }), refetchInterval: live ? 60_000 : false })
+  const alerts = alertsQuery.data?.data
+  const selectedAlert = alerts?.find((a) => a.id === alertId) ?? null
+  const overlay = useAlertOverlay(alerts, selectedAlert)
+  const inView = useStopsInView({ enabled: showStops, viewport, zoom, modes })
+  const openStop = (id: string) => void navigate({ to: '/stops/$id', params: { id } })
 
   const listed = useMemo(() => {
     const withPos = vehicles ?? []
@@ -133,7 +142,7 @@ export function TransportPage() {
   const activeFilters = Boolean((!preset && search.mode) || search.provider || search.route || search.search || search.minDelay !== undefined || search.lat !== undefined)
   const unpositioned = vehicles ? vehicles.filter((v) => v.latitude === null).length : 0
 
-  const { list, style } = useListDrawer(sidebarOpen, setSidebarOpen, Boolean(selected))
+  const { list, style } = useListDrawer(sidebarOpen, setSidebarOpen, Boolean(selected) || selectionLoading)
 
   return (
     <div ref={fullscreenRef} style={style} className="relative isolate flex h-[calc(100svh-3rem-1px)] shrink-0 overflow-hidden bg-background">
@@ -270,11 +279,14 @@ export function TransportPage() {
                 <Checkbox checked={inViewOnly} onCheckedChange={(c) => setInViewOnly(Boolean(c))} />
                 List: in view only
               </Label>
+              <Label className="text-meta pointer-coarse:min-h-9">
+                <Checkbox checked={showStops} onCheckedChange={(c) => setShowStops(Boolean(c))} />
+                Stops on map
+              </Label>
               {activeFilters && (
                 <Button
                   variant="link"
                   size="xs"
-                  className="font-mono text-meta uppercase"
                   onClick={() => {
                     setText('')
                     void navigate({ to: pathname, search: {}, replace: true } as never)
@@ -284,6 +296,11 @@ export function TransportPage() {
                 </Button>
               )}
             </div>
+            {inView.note && (
+              <p className="font-mono text-meta text-muted-foreground" data-testid="stops-note">
+                Stops: {inView.note}
+              </p>
+            )}
             {search.minDelay !== undefined && (
               <p className="font-mono text-meta text-muted-foreground">HSL realtime feeds carry no delay, so only railway trains can match.</p>
             )}
@@ -295,8 +312,20 @@ export function TransportPage() {
           </div>
         </div>
 
+        <AlertPicker
+          alerts={alerts}
+          failed={alertsQuery.isError && !alerts}
+          selectedId={selectedAlert?.id ?? null}
+          hiddenRoutes={overlay.hiddenRoutes}
+          onSelect={(id) => {
+            // Following a vehicle would pull the map straight back.
+            setFollow(false)
+            setAlertId(id)
+          }}
+        />
+
         <ScrollArea className="min-h-0 flex-1">
-          {vehiclesQuery.isPending && <PixelLoader label="Loading vehicles" className="p-3" />}
+          {vehiclesQuery.isPending && <VehicleCardsSkeleton />}
           {vehiclesQuery.isError && !doc && <ErrorState error={vehiclesQuery.error} onRetry={() => void vehiclesQuery.refetch()} className="m-3" />}
           {vehicles && listed.length === 0 && <p className="p-3 font-mono text-xs">No vehicles match{inViewOnly ? ' in this view' : ''}.</p>}
           <ul aria-label="Vehicles">
@@ -339,7 +368,16 @@ export function TransportPage() {
           onSelectVehicle={select}
           follow={follow}
           lines={lines}
-          onViewportChange={setViewport}
+          linesInferred={basis === 'track' || basis === 'approximate'}
+          stops={inView.stops}
+          alertStops={overlay.stops}
+          alertLines={overlay.lines}
+          fitTo={overlay.fitTo}
+          onSelectStop={openStop}
+          onViewportChange={(b, z) => {
+            setViewport(b)
+            setZoom(z)
+          }}
           fullscreenContainer={fullscreenRef}
           initialCenter={preset || search.provider === 'hsl' ? [24.94, 60.19] : undefined}
           initialZoom={preset || search.provider === 'hsl' ? 10 : undefined}
@@ -363,19 +401,60 @@ export function TransportPage() {
         <Legend />
       </section>
       <AnimatePresence>
-        {selected && (
+        {(selected || selectionLoading) && (
           <VehiclePanel
             key="vehicle"
             vehicle={selected}
-            derivedHeading={derived.get(selected.id) ?? null}
+            derivedHeading={(selected && derived.get(selected.id)) ?? null}
             follow={follow}
             onFollow={setFollow}
             onClose={() => select(null)}
-            routeShown={Boolean(lines)}
+            routeBasis={basis}
+            alerts={alerts?.filter((a) => selected && ((selected.routeId !== null && a.routes.includes(selected.routeId)) || (selected.nextStop !== null && a.stops.includes(selected.nextStop.id)))) ?? []}
           />
         )}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** Active service alerts. Choosing one draws its routes; the stops they name are always marked. */
+function AlertPicker({ alerts, failed, selectedId, hiddenRoutes, onSelect }: { alerts: ServiceAlert[] | undefined; failed: boolean; selectedId: string | null; hiddenRoutes: number; onSelect: (id: string | null) => void }) {
+  const [open, setOpen] = useState(false)
+  if (failed) return <p className="border-b border-border px-3 py-2 font-mono text-meta text-muted-foreground">Service alerts are unavailable.</p>
+  if (!alerts?.length) return null
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="shrink-0 border-b border-border">
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="w-full justify-between border-0 px-3 aria-expanded:bg-transparent pointer-coarse:h-10" />}>
+        <span>
+          Service alerts <span className="tabular-nums">{alerts.length}</span>
+        </span>
+        <span aria-hidden>{open ? '−' : '+'}</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul aria-label="Service alerts" className="max-h-44 overflow-y-auto border-t border-border-subtle">
+          {alerts.map((a) => (
+            <li key={a.id}>
+              <Button
+                variant="ghost"
+                aria-pressed={a.id === selectedId}
+                onClick={() => onSelect(a.id === selectedId ? null : a.id)}
+                className="h-auto w-full items-start justify-start gap-2 border-x-0 border-t-0 border-b-border-subtle px-3 py-1.5 text-left font-mono font-normal tracking-normal whitespace-normal normal-case aria-pressed:bg-muted pointer-coarse:min-h-11"
+              >
+                <SeverityIcon severity={a.severity} className="mt-0.5" />
+                <span className="line-clamp-2">{a.header ?? 'Service alert'}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <p className="px-3 py-1.5 font-mono text-meta text-muted-foreground">
+          {selectedId && hiddenRoutes > 0 ? `Too many routes to draw them all: ${hiddenRoutes} are left out. ` : 'Choose an alert to see its routes. '}
+          <Link to="/disruptions" className="underline underline-offset-2">
+            Full texts
+          </Link>
+        </p>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -413,6 +492,18 @@ function Legend() {
         <li className="flex items-center gap-2">
           <RouteKey /> Route of selected vehicle
         </li>
+        <li className="flex items-center gap-2">
+          <RouteKey dashed /> Route inferred along the track
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block size-2 rounded-full border border-foreground bg-background" /> Stop <span className="text-muted-foreground">(zoomed in)</span>
+        </li>
+        <li className="flex items-center gap-2">
+          <TriangleAlert aria-hidden className="size-3 text-status-delayed" /> Stop with a service alert
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block h-[3px] w-4 bg-status-delayed" /> Routes of the chosen alert
+        </li>
       </CollapsibleContent>
     </Collapsible>
   )
@@ -424,21 +515,24 @@ function VehiclePanel({
   follow,
   onFollow,
   onClose,
-  routeShown,
+  routeBasis,
+  alerts,
 }: {
-  vehicle: TransitVehicle
+  /** Null while the first list loads: the panel is open with placeholders, and fills in place. */
+  vehicle: TransitVehicle | null
   derivedHeading: number | null
   follow: boolean
   onFollow: (f: boolean) => void
   onClose: () => void
-  routeShown: boolean
+  routeBasis: VehicleRoute['basis']
+  alerts: ServiceAlert[]
 }) {
   const now = useNow(1000)
-  const path = `/transport/vehicles/${encodeURIComponent(v.id)}`
-  const heading = v.headingDegrees ?? derivedHeading
+  const path = v && `/transport/vehicles/${encodeURIComponent(v.id)}`
+  const heading = v?.headingDegrees ?? derivedHeading
   return (
-    <DetailsPanel label={v.label} testId="vehicle-panel" className="w-[310px]" onClose={onClose}>
-      {(close) => (
+    <DetailsPanel label={v?.label ?? 'Vehicle details'} testId="vehicle-panel" className="w-[310px]" onClose={onClose}>
+      {(close) => !v || !path ? <VehicleDetailsSkeleton onClose={close} /> : (
         <>
         <CardHeader className="border-b border-border p-3">
           <p className="label">
@@ -519,7 +613,20 @@ function VehiclePanel({
           <p className="text-muted-foreground">
             Observed {formatClock(v.observedAt)} ({formatAge(v.observedAt, now)}){v.stale && <span className="text-health-stale"> · stale position</span>}
           </p>
-          {routeShown && <p className="text-muted-foreground">Yellow line: this route in the vehicle’s direction (HSL shape).</p>}
+          {routeBasis && <p className="text-muted-foreground">{ROUTE_NOTE[routeBasis]}</p>}
+          {alerts.length > 0 && (
+            <ul aria-label="Alerts for this route" className="space-y-1 border-t border-border-subtle pt-1.5">
+              {alerts.slice(0, 3).map((a) => (
+                <li key={a.id} className="flex gap-2">
+                  <SeverityIcon severity={a.severity} className="mt-0.5" />
+                  <Link to="/disruptions" className="line-clamp-2 underline underline-offset-2">
+                    {a.header ?? 'Service alert'}
+                  </Link>
+                </li>
+              ))}
+              {alerts.length > 3 && <li className="text-muted-foreground">+{alerts.length - 3} more</li>}
+            </ul>
+          )}
         </CardContent>
         <CardFooter className="grid grid-cols-3 border-border bg-transparent p-0">
           <Link to="/transport/vehicles/$id" params={{ id: v.id }} className={buttonVariants({ size: 'sm', className: 'border border-r-border' })}>

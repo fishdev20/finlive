@@ -7,12 +7,14 @@ import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ErrorState, PixelLoader, SectionLabel } from '@/components/status'
+import { ErrorState, SectionLabel } from '@/components/status'
+import { InspectorSkeleton } from '@/components/skeletons'
 import { REPRESENTATIONS, REP_KEYS, inspect, isAllowedPath, measureHumanPath, type HumanPathCost, type InspectResult, type Rep } from './inspector'
 import { MarkdownPreview } from './markdown-preview'
 import { JsonTree } from './json-tree'
@@ -131,7 +133,7 @@ export function AgentPage() {
               </Button>
             </div>
             <p id="path-help" className="font-mono text-meta text-muted-foreground">
-              {draftValid ? 'Same-origin public resource' : 'Not allowed: use /, /network, /docs, /transport/trains[?…], /transport/trains/{date}/{n}, /stations/{code}.'}
+              {draftValid ? 'Same-origin public resource' : 'Not allowed: use a public page such as /transport[?…], /transport/vehicles/{id}, /routes/{id}, /stops/{id}, /disruptions, /network or /stations/{code}.'}
             </p>
           </form>
 
@@ -176,14 +178,14 @@ export function AgentPage() {
         <section aria-label="Response" aria-live="polite" className="min-w-0 p-4 sm:p-6 lg:col-span-8">
           {!compare && (
             <>
-              {single.isPending && <PixelLoader label="Requesting" />}
+              {single.isPending && <InspectorSkeleton />}
               {single.isError && <ErrorState error={single.error} onRetry={() => run()} />}
               {single.data && <SingleResult result={single.data} />}
             </>
           )}
           {compare && (
             <>
-              {all.isPending && <PixelLoader label="Requesting three representations" />}
+              {all.isPending && <InspectorSkeleton label="Requesting three representations" compare />}
               {all.isError && <ErrorState error={all.error} onRetry={() => run()} />}
               {all.data && <Comparison results={all.data.results} human={all.data.human} />}
             </>
@@ -208,6 +210,7 @@ function Meta({ r }: { r: InspectResult }) {
     ['Body size', `${formatBytes(r.bytes)}${r.transferBytes ? ` (${formatBytes(r.transferBytes)} on the wire)` : ''}`],
     ['Records', r.records ?? '—'],
     ['Data freshness', r.freshness ?? '—'],
+    ['Applied filters', <Filters key="f" r={r} />],
     ['Tokens (est.)', `≈ ${r.estimatedTokens.toLocaleString('en')}`],
   ]
   return (
@@ -228,12 +231,41 @@ function Meta({ r }: { r: InspectResult }) {
   )
 }
 
+function Filters({ r }: { r: InspectResult }) {
+  if (r.filters === null) return <>{r.rep === 'html' && r.status < 400 ? 'in later API calls' : '—'}</>
+  if (!r.filters.length) return <>none</>
+  return <span className="break-all">{r.filters.map(([k, v]) => `${k}=${v}`).join(' · ')}</span>
+}
+
+function Headers({ r }: { r: InspectResult }) {
+  return (
+    <Collapsible className="border border-border" data-testid="response-headers">
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="group/headers w-full justify-between border-0 px-3 aria-expanded:bg-transparent" />}>
+        Response headers ({r.headers.length})
+        <span aria-hidden className="group-aria-expanded/headers:hidden">+</span>
+        <span aria-hidden className="hidden group-aria-expanded/headers:inline">−</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="border-t border-border">
+        <dl className="grid gap-x-4 gap-y-1 p-3 font-mono text-meta sm:grid-cols-[12rem_1fr]">
+          {r.headers.map(([name, value]) => (
+            <div key={name} className="contents">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className="break-all max-sm:mb-1">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 function SingleResult({ result: r }: { result: InspectResult }) {
   const canPreview = r.rep !== 'html' && r.status < 500
   const [view, setView] = useState<'raw' | 'preview'>(canPreview ? 'preview' : 'raw')
   return (
     <div className="space-y-4">
       <Meta r={r} />
+      <Headers r={r} />
       <Tabs value={view} onValueChange={(v) => setView(v as 'raw' | 'preview')} className="gap-0 border border-border">
         <div className="flex items-center justify-between border-b border-border">
           <TabsList variant="line" aria-label="Body view" className="h-auto gap-0 p-0">
@@ -330,6 +362,8 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
           {metric('Duration', (r) => `${r.durationMs.toFixed(0)} ms`)}
           {metric('Body', (r) => formatBytes(r.bytes))}
           {metric('Records', (r) => r.records ?? (r.rep === 'html' ? 'in later API calls' : '—'))}
+          {metric('Data freshness', (r) => r.freshness ?? (r.rep === 'html' ? 'in later API calls' : '—'))}
+          {metric('Applied filters', (r) => <Filters r={r} />)}
           {metric('Tokens (est.)', (r) => `≈ ${r.estimatedTokens.toLocaleString('en')}`)}
         </TableBody>
       </Table>
@@ -378,6 +412,7 @@ function Comparison({ results, human }: { results: InspectResult[]; human: Human
         </TabsList>
         {results.map((r) => (
           <TabsContent key={r.rep} value={r.rep}>
+            <Headers r={r} />
             <pre tabIndex={0} className="max-h-[50svh] overflow-auto p-3 font-mono text-meta leading-relaxed break-all whitespace-pre-wrap">{r.body}</pre>
           </TabsContent>
         ))}

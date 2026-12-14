@@ -7,6 +7,7 @@ import type { Station, Vehicle } from '@shared/domain'
 import { vehiclesToGeoJSON } from '@shared/geo'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
+import { MapSkeleton } from '@/components/skeletons'
 import { addAttribution } from './attribution'
 import { BASEMAP_STYLE, FINLAND_CENTER, addMarkerImages, readMapColors, themeBasemap } from './map-style'
 
@@ -283,6 +284,7 @@ export function RailMap({
     <div className={cn('relative overflow-hidden bg-muted', className)}>
       {/* maplibre-gl.css sets the container to position: relative, so size it explicitly. */}
       <div ref={containerRef} className="h-full w-full" aria-label="Railway map" role="region" />
+      {!ready && <MapSkeleton failed={basemapError} />}
       {basemapError && (
         <div className="absolute top-2 left-12 z-10 border border-border bg-popover px-2 py-1 font-mono text-meta" role="status">
           Basemap unavailable — train data still listed in the sidebar.

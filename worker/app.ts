@@ -46,7 +46,7 @@ import {
 import { filterVehicles } from './services/railway-service'
 import { llmsTxt } from './discovery/llms'
 import { openApiDocument } from './discovery/openapi'
-import { consoleLog, newTrace, representationOf } from './observability/log'
+import { consoleLog, invalidRecords, newTrace, representationOf, type RequestTrace } from './observability/log'
 
 export interface Bindings {
   ASSETS?: Fetcher
@@ -60,7 +60,7 @@ export interface Bindings {
   DIGITRANSIT_SUBSCRIPTION_KEY?: string
 }
 
-type AppEnv = { Bindings: Bindings; Variables: { services: Services } }
+type AppEnv = { Bindings: Bindings; Variables: { services: Services; trace: RequestTrace } }
 type C = Context<AppEnv>
 
 const ALL: readonly Representation[] = ['html', 'markdown', 'json']
@@ -73,14 +73,22 @@ function alternates(path: string, available: readonly Representation[]) {
   return available.map((r) => `<${path}>; rel="alternate"; type="${REPRESENTATIONS[r]}"`).join(', ')
 }
 
-function documentResponse(doc: AnyDocument, rep: 'markdown' | 'json', vary: boolean) {
-  const body = rep === 'markdown' ? renderMarkdown(doc) : renderJson(doc)
+function documentResponse(c: C, doc: AnyDocument, rep: 'markdown' | 'json', vary: boolean) {
+  // Encoded once here, so the logged size costs nothing extra.
+  const body = new TextEncoder().encode(rep === 'markdown' ? renderMarkdown(doc) : renderJson(doc))
+  const records = recordCount(doc)
+  c.var.trace.document = {
+    bytes: body.byteLength,
+    records,
+    partial: doc.freshness.sources.some((x) => x.state === 'error') || c.var.trace.cache.some((e) => e.partial),
+    stale: doc.freshness.stale,
+  }
   const headers = new Headers({
     'Content-Type': `${REPRESENTATIONS[rep]}; charset=utf-8`,
     // private: shared caches (incl. CDNs that ignore Vary) must not store negotiated variants.
     'Cache-Control': 'private, max-age=5',
     'X-Data-Freshness': doc.freshness.stale ? 'stale' : 'fresh',
-    'X-Resource-Records': String(recordCount(doc)),
+    'X-Resource-Records': String(records),
     'X-Schema-Version': SCHEMA_VERSION,
   })
   if (vary) headers.set('Vary', 'Accept')
@@ -139,7 +147,7 @@ async function negotiated(c: C, build: () => Promise<AnyDocument>, available: re
   if (!rep) return notAcceptable(available)
   if (rep === 'html') return spaShell(c, available)
   try {
-    const res = documentResponse(await build(), rep, true)
+    const res = documentResponse(c, await build(), rep, true)
     res.headers.set('Link', alternates(pathAndQuery(c), available))
     return res
   } catch (error) {
@@ -147,9 +155,9 @@ async function negotiated(c: C, build: () => Promise<AnyDocument>, available: re
   }
 }
 
-async function api(build: () => Promise<AnyDocument>) {
+async function api(c: C, build: () => Promise<AnyDocument>) {
   try {
-    return documentResponse(await build(), 'json', false)
+    return documentResponse(c, await build(), 'json', false)
   } catch (error) {
     return errorResponse(error, 'json', false)
   }
@@ -184,10 +192,14 @@ export function createApp(deps: ServiceDeps = {}) {
       'services',
       createServices(config, { ...deps, store, memoryStore, assets, trace }),
     )
+    c.set('trace', trace)
     await next()
     c.res.headers.set('X-Request-Id', requestId)
     const url = new URL(c.req.url)
     const status = c.res.status
+    const doc = trace.document
+    // The app shell, errors and discovery documents are small, so reading a copy is cheap.
+    const bytes = doc?.bytes ?? (await c.res.clone().arrayBuffer()).byteLength
     log({
       level: status >= 500 ? 'error' : status >= 400 ? 'warn' : 'info',
       msg: 'request',
@@ -197,6 +209,11 @@ export function createApp(deps: ServiceDeps = {}) {
       status,
       representation: representationOf(c.res.headers.get('Content-Type')),
       durationMs: Date.now() - started,
+      bytes,
+      records: doc?.records ?? null,
+      partial: doc?.partial ?? null,
+      stale: doc?.stale ?? null,
+      invalidRecords: invalidRecords(trace.cache),
       cache: trace.cache,
       upstream: trace.upstream,
     })
@@ -212,11 +229,11 @@ export function createApp(deps: ServiceDeps = {}) {
     ),
   )
 
-  app.get('/api/network', (c) => api(() => networkDocument(c.var.services)))
-  app.get('/api/sources', (c) => api(() => sourcesDocument(c.var.services)))
+  app.get('/api/network', (c) => api(c, () => networkDocument(c.var.services)))
+  app.get('/api/sources', (c) => api(c, () => sourcesDocument(c.var.services)))
 
   app.get('/api/trains', (c) =>
-    api(async () => {
+    api(c, async () => {
       const q = TrainsQuery.parse(queryObject(c))
       return trainsDocument(c.var.services, q, canonicalUrl('/api/trains', new URL(c.req.url).searchParams))
     }),
@@ -236,23 +253,23 @@ export function createApp(deps: ServiceDeps = {}) {
   })
 
   app.get('/api/trains/:date/:number', (c) =>
-    api(async () => {
+    api(c, async () => {
       const p = TrainParams.parse(c.req.param())
       return trainDocument(c.var.services, p.date, p.number)
     }),
   )
 
   app.get('/api/stations', (c) =>
-    api(async () => {
+    api(c, async () => {
       const q = StationsQuery.parse(queryObject(c))
       return stationsDocument(c.var.services, q, canonicalUrl('/api/stations', new URL(c.req.url).searchParams))
     }),
   )
 
-  app.get('/api/stations/:code', (c) => api(async () => stationInfoDocument(c.var.services, StationCode.parse(c.req.param('code')))))
+  app.get('/api/stations/:code', (c) => api(c, async () => stationInfoDocument(c.var.services, StationCode.parse(c.req.param('code')))))
 
   app.get('/api/stations/:code/departures', (c) =>
-    api(async () => {
+    api(c, async () => {
       const { limit } = DeparturesQuery.parse(queryObject(c))
       return stationBoardDocument(c.var.services, StationCode.parse(c.req.param('code')), limit)
     }),
@@ -263,22 +280,22 @@ export function createApp(deps: ServiceDeps = {}) {
   const searchParams = (c: C) => new URL(c.req.url).searchParams
 
   app.get('/api/vehicles', (c) =>
-    api(async () => vehiclesDocument(c.var.services, VehiclesQuery.parse(queryObject(c)), { url: canonicalUrl('/api/vehicles', searchParams(c)) })),
+    api(c, async () => vehiclesDocument(c.var.services, VehiclesQuery.parse(queryObject(c)), { url: canonicalUrl('/api/vehicles', searchParams(c)) })),
   )
-  app.get('/api/vehicles/:id', (c) => api(async () => vehicleDocument(c.var.services, VehicleId.parse(c.req.param('id')))))
-  app.get('/api/routes', (c) => api(async () => routesDocument(c.var.services, RoutesQuery.parse(queryObject(c)), canonicalUrl('/api/routes', searchParams(c)))))
-  app.get('/api/routes/:id', (c) => api(async () => routeDocument(c.var.services, RouteId.parse(c.req.param('id')))))
-  app.get('/api/stops', (c) => api(async () => stopsDocument(c.var.services, StopsQuery.parse(queryObject(c)), canonicalUrl('/api/stops', searchParams(c)))))
-  app.get('/api/stops/:id', (c) => api(async () => stopDocument(c.var.services, StopId.parse(c.req.param('id')), null)))
+  app.get('/api/vehicles/:id', (c) => api(c, async () => vehicleDocument(c.var.services, VehicleId.parse(c.req.param('id')))))
+  app.get('/api/routes', (c) => api(c, async () => routesDocument(c.var.services, RoutesQuery.parse(queryObject(c)), canonicalUrl('/api/routes', searchParams(c)))))
+  app.get('/api/routes/:id', (c) => api(c, async () => routeDocument(c.var.services, RouteId.parse(c.req.param('id')))))
+  app.get('/api/stops', (c) => api(c, async () => stopsDocument(c.var.services, StopsQuery.parse(queryObject(c)), canonicalUrl('/api/stops', searchParams(c)))))
+  app.get('/api/stops/:id', (c) => api(c, async () => stopDocument(c.var.services, StopId.parse(c.req.param('id')), null)))
   app.get('/api/stops/:id/departures', (c) =>
-    api(async () => {
+    api(c, async () => {
       const { limit } = StopDeparturesQuery.parse(queryObject(c))
       const doc = await stopDocument(c.var.services, StopId.parse(c.req.param('id')), limit)
       return { ...doc, url: canonicalUrl(`/api/stops/${encodeURIComponent(doc.data.stop.id)}/departures`, searchParams(c)) }
     }),
   )
   app.get('/api/disruptions', (c) =>
-    api(async () => disruptionsDocument(c.var.services, DisruptionsQuery.parse(queryObject(c)), canonicalUrl('/api/disruptions', searchParams(c)))),
+    api(c, async () => disruptionsDocument(c.var.services, DisruptionsQuery.parse(queryObject(c)), canonicalUrl('/api/disruptions', searchParams(c)))),
   )
 
   app.all('/api/*', () => errorResponse(new HttpError(404, 'NOT_FOUND', 'Unknown API route. See /openapi.json'), 'json', false))

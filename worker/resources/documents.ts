@@ -280,7 +280,7 @@ export async function sourcesDocument(s: Services): Promise<SourcesDocument> {
     url: '/api/sources',
     title: 'Data source status',
     description:
-      'Observed state of each upstream source at request time: ok (within TTL or just refreshed), stale (refresh failed, older snapshot served), error (no data), disabled (not configured, e.g. no Digitransit key).',
+      'Observed state of each upstream source at request time: ok (within TTL or just refreshed), stale (refresh failed, older snapshot served), error (no data), disabled (not configured, e.g. no Digitransit key), idle (configured, but not requested in the last 15 minutes, so nothing is known). Digitransit is asked for one stop at a time; its row describes the last such request.',
     source: MULTIMODAL_SOURCE,
     freshness: {
       fetchedAt: sources.reduce<string | null>((m, x) => (x.fetchedAt && (!m || x.fetchedAt < m) ? x.fetchedAt : m), null),
@@ -295,6 +295,7 @@ export async function sourcesDocument(s: Services): Promise<SourcesDocument> {
       stale: sources.filter((x) => x.state === 'stale').length,
       error: sources.filter((x) => x.state === 'error').length,
       disabled: sources.filter((x) => x.state === 'disabled').length,
+      idle: sources.filter((x) => x.state === 'idle').length,
     },
     data: sources,
     pagination: null,

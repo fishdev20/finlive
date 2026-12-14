@@ -33,6 +33,9 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** The server says the item does not exist. A definite answer, unlike a failed connection. */
+export const isGone = (e: unknown) => e instanceof ApiRequestError && (e.status === 404 || e.status === 400)
+
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   let res: Response
   try {
@@ -153,7 +156,7 @@ export const queries = {
       refetchInterval: 30_000,
       retry: (n, e) => !(e instanceof ApiRequestError && e.status < 500) && n < 2,
     }),
-  stops: (q: { search?: string; route?: string; lat?: number; lon?: number; radius?: number; limit?: number }) =>
+  stops: (q: { search?: string; route?: string; id?: string; mode?: string; bbox?: string; lat?: number; lon?: number; radius?: number; limit?: number }) =>
     queryOptions({
       queryKey: ['stops', toSearch(q)],
       queryFn: ({ signal }) => getJson<StopsDocument>(`/api/stops${toSearch(q)}`, signal),

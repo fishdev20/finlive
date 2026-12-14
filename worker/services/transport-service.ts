@@ -16,6 +16,7 @@ import {
   type ProviderId,
   type TransitNetworkSummary,
   type TransitVehicle,
+  type TripStop,
   type TransportMode,
   type Vehicle,
   type VehiclesQuery,
@@ -25,6 +26,7 @@ import { gtfsInstant } from '@shared/gtfs-time'
 import type { RailwayService, VehiclesResult } from './railway-service'
 import type { HslService, HslVehiclesResult } from './hsl-service'
 import { reconcile } from './reconcile'
+import { hslTripStops, railTripStops } from './trip-stops'
 import { SOURCES, errorMessage, outcomeState, type SourceOutcome } from './sources'
 
 export const MODE_ORDER: Array<TransportMode | null> = ['train', 'metro', 'tram', 'bus', 'ferry', null]
@@ -86,6 +88,8 @@ export interface UnifiedResult {
   vehicles: TransitVehicle[]
   outcomes: SourceOutcome<unknown>[]
   warnings: string[]
+  /** The entry of `warnings` about possible duplicate commuter trains. It is about the list, not about any one vehicle. */
+  duplicatesWarning: string | null
   identity: { merged: number; ambiguous: number; conflict: number }
   byProvider: TransitNetworkSummary['byProvider']
   latestObservationAt: string | null
@@ -125,6 +129,7 @@ export class TransportService {
     if ((need.rail || need.hsl) && !railOk && !hslOk) throw failed[0]?.reason ?? new Error('No provider available')
 
     const warnings: string[] = []
+    let duplicatesWarning: string | null = null
     const outcomes: SourceOutcome<unknown>[] = []
     if (railOk) outcomes.push(...railOk.outcomes)
     else if (need.rail) {
@@ -155,7 +160,8 @@ export class TransportService {
       )
       vehicles = r.vehicles
       identity = { merged: r.merged, ambiguous: r.ambiguous, conflict: r.conflict }
-      if (r.ambiguous || r.conflict) warnings.push(`${r.ambiguous + r.conflict} commuter-train record(s) could not be matched safely across providers and may describe the same train (see identity on each record).`)
+      if (r.ambiguous || r.conflict) duplicatesWarning = `${r.ambiguous + r.conflict} commuter-train record(s) could not be matched safely across providers and may describe the same train (see identity on each record).`
+      if (duplicatesWarning) warnings.push(duplicatesWarning)
     } else {
       vehicles = [...railVehicles, ...hslVehicles]
     }
@@ -184,7 +190,7 @@ export class TransportService {
       })
     }
     const latestObservationAt = vehicles.reduce<string | null>((m, v) => (v.observedAt && (!m || v.observedAt > m) ? v.observedAt : m), null)
-    return { vehicles, outcomes, warnings, identity, byProvider, latestObservationAt }
+    return { vehicles, outcomes, warnings, duplicatesWarning, identity, byProvider, latestObservationAt }
   }
 
   /** A vehicle by canonical id, or by the id of a provider record merged into it. */
@@ -195,6 +201,34 @@ export class TransportService {
     const direct = r.vehicles.find((v) => v.id === id)
     const alias = direct ? null : r.vehicles.find((v) => v.providers.some((p) => canonicalOf(p) === id))
     return { vehicle: direct ?? alias ?? null, aliasOf: alias ? alias.id : null, result: r }
+  }
+
+  /**
+   * Stops of the vehicle's current trip. A train's come from its Digitraffic
+   * timetable, also when merged, because only that has scheduled times; other
+   * vehicles' from the HSL trip update. Enrichment: a failure is a warning.
+   */
+  async tripStops(v: TransitVehicle): Promise<{ stops: TripStop[] | null; source: 'digitraffic' | 'hsl-trip-updates' | null; outcomes: SourceOutcome<unknown>[]; warnings: string[] }> {
+    const none = { stops: null, source: null, outcomes: [], warnings: [] }
+    if (v.rail) {
+      try {
+        const { train, outcomes } = await this.railway.train(v.rail.departureDate, v.rail.trainNumber)
+        // Only the timetable was used: the train's own position and station names are already among the vehicle's sources.
+        return train?.timetable.length ? { stops: railTripStops(train.timetable), source: 'digitraffic', outcomes: outcomes.slice(0, 1), warnings: [] } : none
+      } catch (e) {
+        return { ...none, outcomes: [{ id: SOURCES.train.id, snapshot: null, error: errorMessage(e) }], warnings: [`The timetable of this train is unavailable (${errorMessage(e)}).`] }
+      }
+    }
+    try {
+      const snap = await this.hsl.tripStops(v)
+      if (!snap) return none
+      const outcomes = [{ id: SOURCES.hslTripStops.id, snapshot: snap }]
+      return snap.value.items.length
+        ? { stops: hslTripStops(snap.value.items, v.nextStop?.id ?? null, this.hsl.clock() / 1000), source: 'hsl-trip-updates', outcomes, warnings: [] }
+        : { ...none, outcomes }
+    } catch (e) {
+      return { ...none, outcomes: [{ id: SOURCES.hslTripStops.id, snapshot: null, error: errorMessage(e) }], warnings: [`The stops of this trip are unavailable (${errorMessage(e)}).`] }
+    }
   }
 }
 
