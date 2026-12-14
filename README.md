@@ -220,7 +220,7 @@ pnpm exec playwright install chromium   # first run only
 
 `test:e2e`, `bench:human` and `bench:tasks` write an e2e build into `dist/`, with the fixture URL baked in. Run `pnpm build` again before you deploy.
 
-CI: `.github/workflows/ci.yml` runs check, build, the bundle check and e2e. It has no deploy step. It has not run yet, because the repository has no remote.
+CI: `.github/workflows/ci.yml` runs check, build, the bundle check and e2e. It has no deploy step.
 
 **Observability.** Each request writes one JSON log line, which Workers Logs captures. The line holds `requestId` (from `cf-ray`, also returned as `X-Request-Id`), method, path, status, representation, duration, response size, record count, whether the answer was partial or stale, the number of invalid records, cache events (hit, miss, coalesced, stale, error) and upstream attempts (path, status, ms, error). It uses no external monitoring service.
 
@@ -268,9 +268,8 @@ When you compare paths, compare the same information. The HTML shell alone conta
 
 ## Roadmap
 
-- Phase 3 candidates (out of scope for Phase 2):
-  - streaming ingestion (HSL MQTT high-frequency positioning) in a separate service
-  - Durable Objects or KV for cross-isolate snapshots
-  - historical storage, so punctuality over time can be measured rather than claimed
-  - railway traffic notices in `/disruptions`
-  - track-level geometry (individual tracks and platforms rather than centrelines)
+Phase 3 has not started. Candidates and their order: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## Contributing
+
+Rules for people and coding agents: [`AGENTS.md`](AGENTS.md). Git workflow: [`docs/WORKFLOW.md`](docs/WORKFLOW.md). Current state: [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md).

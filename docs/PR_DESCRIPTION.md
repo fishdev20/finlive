@@ -1,5 +1,7 @@
 # Industrial design system, with light and dark themes
 
+> **Historical document.** Describes the design work only. The branch has since gained API, data and loading changes, so do not use this text for its pull request. Write a new one with the `prepare-pr` skill.
+
 Replaces the Tactical Print look with an industrial one: black and white structure, thin rectangles, flat panels, and yellow for brand, primary actions and selection. Adds dark mode. Detail pages get a back link. No API or data changes: `worker/`, `shared/` and `tests/` are untouched.
 
 ## What changed
